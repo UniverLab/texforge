@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [1.0.0] - 2026-12-07
+
+First stable release: the command surface documented in `docs/` is frozen under Semantic Versioning, release checksums are signed with minisign, and each release is archived on Zenodo with a DOI (cite it through `CITATION.cff`).
+
 ### Fixed
 
 - Dark (`dark`, `dark-mono`) code listings no longer show a thin light line between code lines: consecutive per-line background rules now overlap instead of abutting.
