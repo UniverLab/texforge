@@ -96,6 +96,7 @@ fn citation_keys_within_spec_set() {
         "date-released",
         "abstract",
         "license",
+        "doi",
         "repository-code",
         "url",
         "authors",
