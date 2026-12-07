@@ -6,6 +6,7 @@ date-released: RELEASE_DATE
 abstract: >-
   Texforge is a unified LaTeX workspace — one tool for writing, rendering diagrams (Mermaid, Graphviz), and building PDFs. Set it up once and stay focused on your document.
 license: MIT
+doi: 10.5281/zenodo.24957964
 repository-code: https://github.com/UniverLab/texforge
 url: https://univerlab.org/texforge
 authors:
