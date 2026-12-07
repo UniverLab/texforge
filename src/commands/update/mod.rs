@@ -35,6 +35,10 @@ use serde::Deserialize;
 
 use crate::version::SemVer;
 
+mod signature;
+
+use signature::{verify_sums, PUBLIC_KEY};
+
 /// The GitHub repository whose stable releases contain texforge binaries.
 pub const GITHUB_OWNER: &str = "UniverLab";
 pub const GITHUB_REPO: &str = "texforge";
@@ -150,6 +154,7 @@ pub struct UpdateDeps<'a> {
     pub target: Result<(&'a str, &'a str), String>,
     pub downloader: &'a dyn BinaryDownloader,
     pub confirm: &'a dyn Fn() -> bool,
+    pub public_key: &'a str,
 }
 
 // ── User-facing lines ────────────────────────────────────────────
@@ -222,6 +227,7 @@ pub fn run_update(check: bool, yes: bool) -> Result<i32> {
                         .prompt()
                         .unwrap_or(false)
                 },
+                public_key: PUBLIC_KEY,
             };
             run_update_with(false, yes, &deps)
         }
@@ -240,6 +246,7 @@ pub fn run_update(check: bool, yes: bool) -> Result<i32> {
                 target: Ok(release_target()),
                 downloader: &RealDownloader,
                 confirm: &|| false,
+                public_key: PUBLIC_KEY,
             };
             run_update_with(check, yes, &deps)
         }
@@ -305,7 +312,14 @@ fn run_update_core(check: bool, yes: bool, deps: &UpdateDeps<'_>) -> Result<i32>
 
     let staging = tempfile::tempdir().context("failed to create update staging directory")?;
     let staged = staging.path().join("texforge-new");
-    if !download_and_extract_with(deps.downloader, &latest, target, ext, &staged)? {
+    if !download_and_extract_with(
+        deps.downloader,
+        &latest,
+        target,
+        ext,
+        &staged,
+        deps.public_key,
+    )? {
         eprintln!("  ✗ Binary not found in archive");
         return Ok(1);
     }
@@ -348,7 +362,7 @@ pub fn install_after_confirm(latest: &SemVer) -> Result<bool> {
     let (target, ext) = resolve_target()?;
     let staging = tempfile::tempdir().context("failed to create update staging directory")?;
     let staged = staging.path().join("texforge-new");
-    if !download_and_extract_with(&RealDownloader, latest, target, ext, &staged)? {
+    if !download_and_extract_with(&RealDownloader, latest, target, ext, &staged, PUBLIC_KEY)? {
         bail!("binary '{BIN_NAME}' not found in the downloaded archive");
     }
     replace_binary(&staged, &exe)?;
@@ -567,11 +581,12 @@ pub fn download_and_extract_with(
     target: &str,
     ext: &str,
     output: &Path,
+    public_key: &str,
 ) -> Result<bool> {
     let asset = asset_name(GITHUB_REPO, version, target, ext);
     let url = get_release_download_url(GITHUB_OWNER, GITHUB_REPO, version, target, ext);
     let bytes = downloader.download(&url)?;
-    verify_checksum_if_present(downloader, version, &asset, &bytes)?;
+    verify_checksum_if_present(downloader, version, &asset, &bytes, public_key)?;
 
     match ext {
         "zip" => extract_binary_from_zip(&bytes, BIN_NAME, output),
@@ -579,23 +594,53 @@ pub fn download_and_extract_with(
     }
 }
 
-/// Verify the archive against the release's `SHA256SUMS.txt` when the
-/// release ships one. A missing checksum file (older releases) or a missing
-/// line for this asset skips verification — deliberately more lenient than
-/// `scripts/install.sh`, which errors on a missing line; a present-but-
-/// mismatched digest is fatal.
+/// Verify the archive against the release's signed `SHA256SUMS.txt`.
+///
+/// From 1.0.0 releases sign `SHA256SUMS.txt` with minisign
+/// (`SHA256SUMS.txt.minisig` next to it) and the signature is verified
+/// before the checksums are trusted: a 1.x release with no sums file, no
+/// signature file, or a bad signature is fatal. 0.x releases predate
+/// signing, so a missing sums file skips verification there and a missing
+/// signature file skips only the signature check — the SHA256 comparison
+/// still runs; a present-but-mismatched digest is fatal on every version.
 fn verify_checksum_if_present(
     downloader: &dyn BinaryDownloader,
     version: &SemVer,
     asset: &str,
     bytes: &[u8],
+    public_key: &str,
+) -> Result<()> {
+    verify_checksum_with_key(downloader, version, asset, bytes, public_key)
+}
+
+fn verify_checksum_with_key(
+    downloader: &dyn BinaryDownloader,
+    version: &SemVer,
+    asset: &str,
+    bytes: &[u8],
+    public_key: &str,
 ) -> Result<()> {
     let url = format!(
         "https://github.com/{GITHUB_OWNER}/{GITHUB_REPO}/releases/download/v{version}/SHA256SUMS.txt"
     );
     let Ok(sums) = downloader.download(&url) else {
+        if version.major >= 1 {
+            bail!("Release v{version} has no SHA256SUMS.txt");
+        }
         return Ok(());
     };
+
+    let sig_url = format!("{url}.minisig");
+    match downloader.download(&sig_url) {
+        Ok(signature) => {
+            verify_sums(public_key, &sums, &String::from_utf8_lossy(&signature))?;
+        }
+        Err(_) => {
+            if version.major >= 1 {
+                bail!("Release v{version} has no SHA256SUMS.txt.minisig; refusing to install an unsigned release");
+            }
+        }
+    }
 
     let text = String::from_utf8_lossy(&sums);
     // `sha256sum -b` (binary mode) prefixes the file name with `*`; plain
@@ -661,9 +706,12 @@ fn extract_binary_from_zip(bytes: &[u8], bin_name: &str, dest: &Path) -> Result<
         let mut entry = archive
             .by_index(index)
             .context("failed to read zip archive entry")?;
-        let name = entry.name();
-        let leaf = name.rsplit('/').next().unwrap_or(name);
-        if leaf != bin_name {
+        let is_match = {
+            let name = entry.name()?;
+            let leaf = name.rsplit('/').next().unwrap_or(name.as_ref());
+            leaf == bin_name
+        };
+        if !is_match {
             continue;
         }
         let mut file =
