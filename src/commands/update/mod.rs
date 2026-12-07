@@ -154,6 +154,7 @@ pub struct UpdateDeps<'a> {
     pub target: Result<(&'a str, &'a str), String>,
     pub downloader: &'a dyn BinaryDownloader,
     pub confirm: &'a dyn Fn() -> bool,
+    pub public_key: &'a str,
 }
 
 // ── User-facing lines ────────────────────────────────────────────
@@ -226,6 +227,7 @@ pub fn run_update(check: bool, yes: bool) -> Result<i32> {
                         .prompt()
                         .unwrap_or(false)
                 },
+                public_key: PUBLIC_KEY,
             };
             run_update_with(false, yes, &deps)
         }
@@ -244,6 +246,7 @@ pub fn run_update(check: bool, yes: bool) -> Result<i32> {
                 target: Ok(release_target()),
                 downloader: &RealDownloader,
                 confirm: &|| false,
+                public_key: PUBLIC_KEY,
             };
             run_update_with(check, yes, &deps)
         }
@@ -309,7 +312,14 @@ fn run_update_core(check: bool, yes: bool, deps: &UpdateDeps<'_>) -> Result<i32>
 
     let staging = tempfile::tempdir().context("failed to create update staging directory")?;
     let staged = staging.path().join("texforge-new");
-    if !download_and_extract_with(deps.downloader, &latest, target, ext, &staged)? {
+    if !download_and_extract_with(
+        deps.downloader,
+        &latest,
+        target,
+        ext,
+        &staged,
+        deps.public_key,
+    )? {
         eprintln!("  ✗ Binary not found in archive");
         return Ok(1);
     }
@@ -352,7 +362,7 @@ pub fn install_after_confirm(latest: &SemVer) -> Result<bool> {
     let (target, ext) = resolve_target()?;
     let staging = tempfile::tempdir().context("failed to create update staging directory")?;
     let staged = staging.path().join("texforge-new");
-    if !download_and_extract_with(&RealDownloader, latest, target, ext, &staged)? {
+    if !download_and_extract_with(&RealDownloader, latest, target, ext, &staged, PUBLIC_KEY)? {
         bail!("binary '{BIN_NAME}' not found in the downloaded archive");
     }
     replace_binary(&staged, &exe)?;
@@ -571,11 +581,12 @@ pub fn download_and_extract_with(
     target: &str,
     ext: &str,
     output: &Path,
+    public_key: &str,
 ) -> Result<bool> {
     let asset = asset_name(GITHUB_REPO, version, target, ext);
     let url = get_release_download_url(GITHUB_OWNER, GITHUB_REPO, version, target, ext);
     let bytes = downloader.download(&url)?;
-    verify_checksum_if_present(downloader, version, &asset, &bytes)?;
+    verify_checksum_if_present(downloader, version, &asset, &bytes, public_key)?;
 
     match ext {
         "zip" => extract_binary_from_zip(&bytes, BIN_NAME, output),
@@ -597,8 +608,9 @@ fn verify_checksum_if_present(
     version: &SemVer,
     asset: &str,
     bytes: &[u8],
+    public_key: &str,
 ) -> Result<()> {
-    verify_checksum_with_key(downloader, version, asset, bytes, PUBLIC_KEY)
+    verify_checksum_with_key(downloader, version, asset, bytes, public_key)
 }
 
 fn verify_checksum_with_key(

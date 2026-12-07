@@ -98,6 +98,7 @@ fn check_deps<'a>(releases: Vec<GitHubRelease>, downloader: &'a FakeDownloader) 
         target: Ok(("x86_64-unknown-linux-musl", "tar.gz")),
         downloader,
         confirm: &|| true,
+        public_key: PUBLIC_KEY,
     }
 }
 
@@ -126,6 +127,7 @@ fn install_deps<'a>(
         target: Ok(("x86_64-unknown-linux-musl", "tar.gz")),
         downloader,
         confirm,
+        public_key: PUBLIC_KEY,
     }
 }
 
@@ -341,6 +343,7 @@ fn check_and_update_exit_2_when_the_release_lookup_fails() {
         target: Ok(("x86_64-unknown-linux-musl", "tar.gz")),
         downloader: &downloader,
         confirm: &|| true,
+        public_key: PUBLIC_KEY,
     };
     assert_eq!(run_update_with(true, false, &deps).unwrap(), 2);
     assert_eq!(run_update_with(false, true, &deps).unwrap(), 2);
@@ -365,6 +368,7 @@ fn exit_when_release_lookup_fails(check: bool, body: Result<String, String>) -> 
         target: Ok(("x86_64-unknown-linux-musl", "tar.gz")),
         downloader: &downloader,
         confirm: &|| panic!("a failed check must not prompt"),
+        public_key: PUBLIC_KEY,
     };
     let code = run_update_with(check, false, &deps).unwrap();
     assert!(!downloader.called(), "a failed check downloads nothing");
@@ -414,6 +418,7 @@ fn unsupported_target_fails_before_downloading() {
         target: Err("unsupported target: x86_64-windows".to_string()),
         downloader: &downloader,
         confirm: &|| true,
+        public_key: PUBLIC_KEY,
     };
     let error = run_update_with(false, true, &deps).unwrap_err();
     assert!(error.to_string().contains("x86_64-windows"));
@@ -487,6 +492,7 @@ fn cargo_installed_binary_is_refused_without_downloading() {
         target: Ok(("x86_64-unknown-linux-musl", "tar.gz")),
         downloader: &downloader,
         confirm: &|| panic!("the cargo guard must run before the prompt"),
+        public_key: PUBLIC_KEY,
     };
     assert_eq!(run_update_with(false, true, &deps).unwrap(), 0);
     assert!(!downloader.called());
@@ -511,10 +517,16 @@ fn declined_prompt_leaves_everything_untouched() {
 fn yes_replaces_the_running_binary_and_leaves_no_temp_files() {
     let dir = tempfile::tempdir().unwrap();
     let (exe, cargo_bin) = install_target(dir.path());
-    let downloader = FakeDownloader::new(tar_bytes(BIN_NAME, b"new"));
-    let deps = install_deps(&exe, &cargo_bin, &downloader, &|| {
+    let asset_bytes = tar_bytes(BIN_NAME, b"new");
+    let version = fake_newer_version();
+    let (_, sums) = sums_for(&version, &asset_bytes);
+    let keypair = test_keypair();
+    let downloader = signed_downloader(asset_bytes, sums.as_bytes(), &keypair);
+    let pk = keypair.pk.to_base64();
+    let mut deps = install_deps(&exe, &cargo_bin, &downloader, &|| {
         panic!("--yes skips the prompt")
     });
+    deps.public_key = &pk;
 
     assert_eq!(run_update_with(false, true, &deps).unwrap(), 0);
     assert!(downloader.called());
@@ -538,11 +550,19 @@ fn yes_replaces_the_running_binary_and_leaves_no_temp_files() {
 fn zip_assets_install_like_tarballs() {
     let dir = tempfile::tempdir().unwrap();
     let (exe, cargo_bin) = install_target(dir.path());
-    let downloader = FakeDownloader::new(zip_bytes(BIN_NAME, b"new"));
+    let asset_bytes = zip_bytes(BIN_NAME, b"new");
+    let version = fake_newer_version();
+    let target = ("x86_64-pc-windows-msvc", "zip");
+    let asset = asset_name(GITHUB_REPO, &version, target.0, target.1);
+    let sums = format!("{}  {asset}\n", sha256_hex(&asset_bytes));
+    let keypair = test_keypair();
+    let downloader = signed_downloader(asset_bytes, sums.as_bytes(), &keypair);
+    let pk = keypair.pk.to_base64();
     let mut deps = install_deps(&exe, &cargo_bin, &downloader, &|| {
         panic!("--yes skips the prompt")
     });
-    deps.target = Ok(("x86_64-pc-windows-msvc", "zip"));
+    deps.target = Ok(target);
+    deps.public_key = &pk;
 
     assert_eq!(run_update_with(false, true, &deps).unwrap(), 0);
     assert_eq!(std::fs::read(&exe).unwrap(), b"new");
@@ -552,10 +572,16 @@ fn zip_assets_install_like_tarballs() {
 fn archive_without_the_binary_changes_nothing_and_exits_1() {
     let dir = tempfile::tempdir().unwrap();
     let (exe, cargo_bin) = install_target(dir.path());
-    let downloader = FakeDownloader::new(tar_bytes("readme.txt", b"not a binary"));
-    let deps = install_deps(&exe, &cargo_bin, &downloader, &|| {
+    let asset_bytes = tar_bytes("readme.txt", b"not a binary");
+    let version = fake_newer_version();
+    let (_, sums) = sums_for(&version, &asset_bytes);
+    let keypair = test_keypair();
+    let downloader = signed_downloader(asset_bytes, sums.as_bytes(), &keypair);
+    let pk = keypair.pk.to_base64();
+    let mut deps = install_deps(&exe, &cargo_bin, &downloader, &|| {
         panic!("--yes skips the prompt")
     });
+    deps.public_key = &pk;
 
     assert_eq!(run_update_with(false, true, &deps).unwrap(), 1);
     assert_eq!(std::fs::read(&exe).unwrap(), b"old");
@@ -563,24 +589,27 @@ fn archive_without_the_binary_changes_nothing_and_exits_1() {
 
 // ── Checksums ───────────────────────────────────────────────
 
-fn checksums_for(asset_bytes: &[u8]) -> String {
-    let asset = asset_name(
-        GITHUB_REPO,
-        &fake_newer_version(),
-        "x86_64-unknown-linux-musl",
-        "tar.gz",
-    );
+fn checksums_for(version: &SemVer, asset_bytes: &[u8]) -> String {
+    let asset = asset_name(GITHUB_REPO, version, "x86_64-unknown-linux-musl", "tar.gz");
     format!("{}  {asset}\n", sha256_hex(asset_bytes))
 }
 
 #[test]
 fn checksum_is_skipped_when_the_release_ships_none() {
+    let old = SemVer::parse("0.1.0").expect("0.1.0 parses");
     let dir = tempfile::tempdir().unwrap();
     let (exe, cargo_bin) = install_target(dir.path());
     let downloader = FakeDownloader::new(tar_bytes(BIN_NAME, b"new"));
-    let deps = install_deps(&exe, &cargo_bin, &downloader, &|| {
-        panic!("--yes skips the prompt")
-    });
+    let deps = UpdateDeps {
+        current: &old,
+        releases: Ok(vec![release("v0.9.0")]),
+        exe: &exe,
+        cargo_bin: &cargo_bin,
+        target: Ok(("x86_64-unknown-linux-musl", "tar.gz")),
+        downloader: &downloader,
+        confirm: &|| panic!("--yes skips the prompt"),
+        public_key: PUBLIC_KEY,
+    };
 
     assert_eq!(run_update_with(false, true, &deps).unwrap(), 0);
     assert_eq!(std::fs::read(&exe).unwrap(), b"new");
@@ -588,15 +617,23 @@ fn checksum_is_skipped_when_the_release_ships_none() {
 
 #[test]
 fn checksum_line_for_another_asset_skips_verification() {
+    let old = SemVer::parse("0.1.0").expect("0.1.0 parses");
     let dir = tempfile::tempdir().unwrap();
     let (exe, cargo_bin) = install_target(dir.path());
     let asset_bytes = tar_bytes(BIN_NAME, b"new");
     let mut downloader = FakeDownloader::new(asset_bytes);
     downloader.checksums =
         Some(format!("{}  other-asset.tar.gz\n", sha256_hex(b"whatever")).into_bytes());
-    let deps = install_deps(&exe, &cargo_bin, &downloader, &|| {
-        panic!("--yes skips the prompt")
-    });
+    let deps = UpdateDeps {
+        current: &old,
+        releases: Ok(vec![release("v0.9.0")]),
+        exe: &exe,
+        cargo_bin: &cargo_bin,
+        target: Ok(("x86_64-unknown-linux-musl", "tar.gz")),
+        downloader: &downloader,
+        confirm: &|| panic!("--yes skips the prompt"),
+        public_key: PUBLIC_KEY,
+    };
 
     assert_eq!(run_update_with(false, true, &deps).unwrap(), 0);
     assert_eq!(std::fs::read(&exe).unwrap(), b"new");
@@ -604,14 +641,23 @@ fn checksum_line_for_another_asset_skips_verification() {
 
 #[test]
 fn matching_checksum_passes() {
+    let old = SemVer::parse("0.1.0").expect("0.1.0 parses");
+    let v090 = SemVer::parse("0.9.0").expect("0.9.0 parses");
     let dir = tempfile::tempdir().unwrap();
     let (exe, cargo_bin) = install_target(dir.path());
     let asset_bytes = tar_bytes(BIN_NAME, b"new");
     let mut downloader = FakeDownloader::new(asset_bytes);
-    downloader.checksums = Some(checksums_for(&downloader.asset).into_bytes());
-    let deps = install_deps(&exe, &cargo_bin, &downloader, &|| {
-        panic!("--yes skips the prompt")
-    });
+    downloader.checksums = Some(checksums_for(&v090, &downloader.asset).into_bytes());
+    let deps = UpdateDeps {
+        current: &old,
+        releases: Ok(vec![release("v0.9.0")]),
+        exe: &exe,
+        cargo_bin: &cargo_bin,
+        target: Ok(("x86_64-unknown-linux-musl", "tar.gz")),
+        downloader: &downloader,
+        confirm: &|| panic!("--yes skips the prompt"),
+        public_key: PUBLIC_KEY,
+    };
 
     assert_eq!(run_update_with(false, true, &deps).unwrap(), 0);
     assert_eq!(std::fs::read(&exe).unwrap(), b"new");
@@ -644,21 +690,25 @@ fn checksum_binary_mode_marker_still_verifies() {
     // `sha256sum -b` prefixes the file name with `*` ("hash *asset").
     // The verifier must strip it: a matching digest passes, and a
     // mismatched digest under `*` is still fatal rather than skipped.
+    let old = SemVer::parse("0.1.0").expect("0.1.0 parses");
+    let v090 = SemVer::parse("0.9.0").expect("0.9.0 parses");
     let dir = tempfile::tempdir().unwrap();
     let (exe, cargo_bin) = install_target(dir.path());
     let asset_bytes = tar_bytes(BIN_NAME, b"new");
     let mut downloader = FakeDownloader::new(asset_bytes);
-    let asset = asset_name(
-        GITHUB_REPO,
-        &fake_newer_version(),
-        "x86_64-unknown-linux-musl",
-        "tar.gz",
-    );
+    let asset = asset_name(GITHUB_REPO, &v090, "x86_64-unknown-linux-musl", "tar.gz");
     downloader.checksums =
         Some(format!("{} *{asset}\n", sha256_hex(&downloader.asset)).into_bytes());
-    let deps = install_deps(&exe, &cargo_bin, &downloader, &|| {
-        panic!("--yes skips the prompt")
-    });
+    let deps = UpdateDeps {
+        current: &old,
+        releases: Ok(vec![release("v0.9.0")]),
+        exe: &exe,
+        cargo_bin: &cargo_bin,
+        target: Ok(("x86_64-unknown-linux-musl", "tar.gz")),
+        downloader: &downloader,
+        confirm: &|| panic!("--yes skips the prompt"),
+        public_key: PUBLIC_KEY,
+    };
 
     assert_eq!(run_update_with(false, true, &deps).unwrap(), 0);
     assert_eq!(std::fs::read(&exe).unwrap(), b"new");
@@ -668,13 +718,22 @@ fn checksum_binary_mode_marker_still_verifies() {
 fn unsigned_0x_release_still_checks_the_checksum() {
     // 0.x releases predate signing: a missing .minisig skips only the
     // signature check — the SHA256 comparison still runs, as before.
+    let old = SemVer::parse("0.1.0").expect("0.1.0 parses");
+    let v090 = SemVer::parse("0.9.0").expect("0.9.0 parses");
     let dir = tempfile::tempdir().unwrap();
     let (exe, cargo_bin) = install_target(dir.path());
     let mut downloader = FakeDownloader::new(tar_bytes(BIN_NAME, b"new"));
-    downloader.checksums = Some(checksums_for(b"not the asset").into_bytes());
-    let deps = install_deps(&exe, &cargo_bin, &downloader, &|| {
-        panic!("--yes skips the prompt")
-    });
+    downloader.checksums = Some(checksums_for(&v090, b"not the asset").into_bytes());
+    let deps = UpdateDeps {
+        current: &old,
+        releases: Ok(vec![release("v0.9.0")]),
+        exe: &exe,
+        cargo_bin: &cargo_bin,
+        target: Ok(("x86_64-unknown-linux-musl", "tar.gz")),
+        downloader: &downloader,
+        confirm: &|| panic!("--yes skips the prompt"),
+        public_key: PUBLIC_KEY,
+    };
 
     let error = run_update_with(false, true, &deps).unwrap_err();
     assert!(error.to_string().contains("SHA256 mismatch"));
@@ -729,6 +788,7 @@ fn install_deps_for<'a>(
         target: Ok(("x86_64-unknown-linux-musl", "tar.gz")),
         downloader,
         confirm,
+        public_key: PUBLIC_KEY,
     }
 }
 
@@ -900,6 +960,7 @@ fn unsigned_0x_release_still_installs() {
         target: Ok(("x86_64-unknown-linux-musl", "tar.gz")),
         downloader: &downloader,
         confirm: &|| panic!("--yes skips the prompt"),
+        public_key: PUBLIC_KEY,
     };
 
     assert_eq!(run_update_with(false, true, &deps).unwrap(), 0);
