@@ -110,8 +110,17 @@ fn citation_keys_within_spec_set() {
             "CITATION.cff has unexpected top-level key `{key}`"
         );
     }
+    let date = citation
+        .lines()
+        .find_map(|l| l.strip_prefix("date-released: "))
+        .expect("CITATION.cff must carry `date-released`");
+    let parts: Vec<&str> = date.trim().split('-').collect();
     assert!(
-        citation.contains("date-released: RELEASE_DATE"),
-        "CITATION.cff must carry the verbatim `date-released: RELEASE_DATE` placeholder"
+        parts.len() == 3
+            && [4, 2, 2]
+                .iter()
+                .zip(&parts)
+                .all(|(n, p)| p.len() == *n && p.bytes().all(|b| b.is_ascii_digit())),
+        "`date-released` must be a YYYY-MM-DD date, got `{date}`"
     );
 }

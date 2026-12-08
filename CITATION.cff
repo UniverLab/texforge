@@ -2,7 +2,7 @@ cff-version: 1.2.0
 title: texforge
 type: software
 version: 1.0.0
-date-released: RELEASE_DATE
+date-released: 2026-12-07
 abstract: >-
   Texforge is a unified LaTeX workspace — one tool for writing, rendering diagrams (Mermaid, Graphviz), and building PDFs. Set it up once and stay focused on your document.
 license: MIT
