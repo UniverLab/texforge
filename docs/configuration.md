@@ -15,6 +15,16 @@ Stored in `~/.letria/config.toml` (or
 `$XDG_CONFIG_HOME/letria/config.toml`). These values are used as
 replaceable placeholders in templates.
 
+If you used TeXForge before 1.0.1, your existing config at
+`~/.texforge/config.toml` (or `$XDG_CONFIG_HOME/texforge/config.toml`)
+keeps working: it is read whenever the Letria file above is absent.
+When both exist, the Letria one wins, and new settings are always saved
+to the Letria location. The same rule applies to the other TeXForge-era
+paths (project config, cached templates and dictionaries, and the
+`TEXFORGE_SINGLE_PROCESS` / `TEXFORGE_BLESS` variables): the old names
+are still read, the Letria names win, and new data uses the Letria
+names.
+
 **Interactive setup:**
 
 ```bash

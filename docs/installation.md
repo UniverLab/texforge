@@ -93,6 +93,13 @@ cargo install --force letria
 
 **Why it matters:** Mixing install methods leaves two binaries on your system. The one on your PATH may not be the one that updated, leading to confusing version mismatches. Choose one method and stick with it.
 
+## Upgrading from TeXForge
+
+TeXForge is now Letria. The `texforge` command still works: it runs the
+same commands and prints one warning line on stderr reminding you to
+switch to `letria`. To switch, install or update to 1.0.1 and call
+`letria` instead of `texforge` in scripts and workflows.
+
 ## From source
 
 ```bash
