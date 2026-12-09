@@ -1,10 +1,10 @@
 #!/bin/sh
-# install.sh — download and install texforge from GitHub Releases
-# Usage: curl -fsSL https://raw.githubusercontent.com/UniverLab/texforge/main/scripts/install.sh | sh
+# install.sh — download and install letria from GitHub Releases
+# Usage: curl -fsSL https://raw.githubusercontent.com/UniverLab/letria/main/scripts/install.sh | sh
 set -eu
 
-REPO="UniverLab/texforge"
-BINARY="texforge"
+REPO="UniverLab/letria"
+BINARY="letria"
 INSTALL_DIR="${INSTALL_DIR:-$HOME/.local/bin}"
 
 info() { printf '  \033[1;34m%s\033[0m %s\n' "$1" "$2"; }
@@ -33,7 +33,7 @@ TMPDIR="$(mktemp -d)"
 trap 'rm -rf "$TMPDIR"' EXIT
 
 # ============================================================
-# 1. Install texforge
+# 1. Install letria
 # ============================================================
 
 # --- resolve version ---
@@ -138,7 +138,7 @@ if [ -n "$PATHS_TO_ADD" ]; then
     if [ -f "$profile" ]; then
       for dir in $PATHS_TO_ADD; do
         if ! grep -q "export PATH=\"$dir:\$PATH\"" "$profile" 2>/dev/null; then
-          printf '\n# Added by texforge installer\nexport PATH="%s:$PATH"\n' "$dir" >> "$profile"
+          printf '\n# Added by letria installer\nexport PATH="%s:$PATH"\n' "$dir" >> "$profile"
           info "updated" "$profile"
         fi
       done
@@ -147,12 +147,12 @@ if [ -n "$PATHS_TO_ADD" ]; then
 fi
 
 # ============================================================
-# 3. Install the texforge agent skill (optional)
+# 3. Install the letria agent skill (optional)
 # ============================================================
-# Teaches AI agents how to drive texforge. Skipped when npx is unavailable or
+# Teaches AI agents how to drive letria. Skipped when npx is unavailable or
 # SKIP_SKILL is set; a failure here never fails the binary install above.
 
-SKILL="texforge"
+SKILL="letria"
 SKILLS_REPO="https://github.com/UniverLab/skills"
 
 if [ -n "${SKIP_SKILL:-}" ]; then

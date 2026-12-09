@@ -94,30 +94,33 @@ pub fn resolve(name: &str) -> Result<ResolvedTemplate> {
     }
 }
 
-/// Resolve `name` from `source`, caching under that source's layout.
+/// Legacy templates directory (~/.texforge/templates), read as a fallback.
+fn legacy_templates_dir() -> Result<PathBuf> {
+    let home =
+        dirs::home_dir().ok_or_else(|| anyhow::anyhow!("Could not determine home directory"))?;
+    Ok(home.join(".texforge").join("templates"))
+}
+
+/// Legacy cache location for `name` from `source_name` under `~/.texforge/templates`.
+fn legacy_cache_dir_for(source_name: &str, name: &str) -> Result<PathBuf> {
+    if source_name == OFFICIAL_NAME {
+        Ok(legacy_templates_dir()?.join(name))
+    } else {
+        Ok(legacy_templates_dir()?.join(source_name).join(name))
+    }
+}
+
+/// Resolve `name` from `source`, checking `~/.letria/templates` first and
+/// falling back to `~/.texforge/templates` before hitting the network.
 fn resolve_for(source: &TemplateSource, name: &str) -> Result<ResolvedTemplate> {
     let label = label_for(&source.name, name);
-    // 0. A template installed from a local folder is used exactly as it is.
     let dir = cache_dir_for(&source.name, name)?;
-    if is_local_install(&dir) {
-        return load_dir_recursive(&dir);
+    if let Some(t) = try_resolve_from_dir(source, name, &label, &dir)? {
+        return Ok(t);
     }
-
-    // 1. Check local cache
-    if let Ok((t, fetched_at)) = load_from_cache_with_meta(&dir) {
-        if !is_stale(fetched_at) {
+    if let Ok(legacy_dir) = legacy_cache_dir_for(&source.name, name) {
+        if let Some(t) = try_resolve_from_dir(source, name, &label, &legacy_dir)? {
             return Ok(t);
-        }
-        // Stale: attempt a refresh, but fall back to the cached copy on failure.
-        match download_from(source, name) {
-            Ok(fresh) => return Ok(fresh),
-            Err(e) => {
-                eprintln!(
-                    "texforge: could not refresh template '{}' ({}); using cached copy",
-                    label, e
-                );
-                return Ok(t);
-            }
         }
     }
 
@@ -127,12 +130,39 @@ fn resolve_for(source: &TemplateSource, name: &str) -> Result<ResolvedTemplate> 
         // 3. Fallback to embedded (only "general")
         Err(_) if name == "general" => Ok(embedded_general()),
         Err(e) => anyhow::bail!(
-            "Template '{}' could not be downloaded: {}. Run 'texforge template add {}' to retry.",
+            "Template '{}' could not be downloaded: {}. Run 'letria template add {}' to retry.",
             label,
             e,
             label
         ),
     }
+}
+
+fn try_resolve_from_dir(
+    source: &TemplateSource,
+    name: &str,
+    label: &str,
+    dir: &Path,
+) -> Result<Option<ResolvedTemplate>> {
+    if is_local_install(dir) {
+        return Ok(Some(load_dir_recursive(dir)?));
+    }
+    if let Ok((t, fetched_at)) = load_from_cache_with_meta(dir) {
+        if !is_stale(fetched_at) {
+            return Ok(Some(t));
+        }
+        match download_from(source, name) {
+            Ok(fresh) => return Ok(Some(fresh)),
+            Err(e) => {
+                eprintln!(
+                    "letria: could not refresh template '{}' ({}); using cached copy",
+                    label, e
+                );
+                return Ok(Some(t));
+            }
+        }
+    }
+    Ok(None)
 }
 
 /// Display form of an installed template: bare for the official source,
@@ -284,7 +314,7 @@ pub fn download_from(source: &TemplateSource, name: &str) -> Result<ResolvedTemp
         let mut entry = entry?;
         let path = entry.path()?.to_string_lossy().to_string();
 
-        // GitHub tarballs have a root dir like "UniverLab-texforge-templates-abc1234/"
+        // GitHub tarballs have a root dir like "UniverLab-letria-templates-abc1234/"
         // We need to find entries under "<root>/<template_name>/..."
         let Some(after_root) = path.split_once('/').map(|x| x.1) else {
             continue;
@@ -458,11 +488,29 @@ pub struct CachedTemplate {
 /// directory holding `template.toml` is a flat template of the official
 /// source; a directory without one whose children hold it is a source
 /// directory. Empty directories are ignored.
+///
+/// Entries under `~/.letria/templates` win over legacy `~/.texforge/templates`
+/// entries of the same `(name, source)`.
 pub fn list_cached_entries() -> Result<Vec<CachedTemplate>> {
-    let dir = utils::templates_dir()?;
+    let mut entries = scan_templates_dir(&utils::templates_dir()?)?;
+    if let Ok(legacy_dir) = legacy_templates_dir() {
+        for entry in scan_templates_dir(&legacy_dir)? {
+            if !entries
+                .iter()
+                .any(|e| e.name == entry.name && e.source == entry.source)
+            {
+                entries.push(entry);
+            }
+        }
+    }
+    entries.sort_by(|a, b| (&a.name, &a.source).cmp(&(&b.name, &b.source)));
+    Ok(entries)
+}
+
+fn scan_templates_dir(dir: &Path) -> Result<Vec<CachedTemplate>> {
     let mut entries = Vec::new();
     if dir.is_dir() {
-        for entry in std::fs::read_dir(&dir)? {
+        for entry in std::fs::read_dir(dir)? {
             let entry = entry?;
             if !entry.file_type()?.is_dir() {
                 continue;
@@ -480,7 +528,6 @@ pub fn list_cached_entries() -> Result<Vec<CachedTemplate>> {
             }
         }
     }
-    entries.sort_by(|a, b| (&a.name, &a.source).cmp(&(&b.name, &b.source)));
     Ok(entries)
 }
 
@@ -543,19 +590,35 @@ pub fn refresh(name: &str) -> Result<()> {
     }
 }
 
+fn has_local_install(source_name: &str, name: &str) -> Result<bool> {
+    let dir = cache_dir_for(source_name, name)?;
+    if is_local_install(&dir) {
+        return Ok(true);
+    }
+    if !dir.is_dir() {
+        if let Ok(legacy) = legacy_cache_dir_for(source_name, name) {
+            return Ok(is_local_install(&legacy));
+        }
+    }
+    Ok(false)
+}
+
 /// Force-refresh `name` from `source`, bypassing the TTL.
 fn refresh_from(source: &TemplateSource, name: &str) -> Result<()> {
     let label = label_for(&source.name, name);
     let dir = cache_dir_for(&source.name, name)?;
-    if is_local_install(&dir) {
+    if has_local_install(&source.name, name)? {
         return Ok(());
     }
-    let had_cache = dir.is_dir();
+    let had_cache = dir.is_dir()
+        || legacy_cache_dir_for(&source.name, name)
+            .map(|l| l.is_dir())
+            .unwrap_or(false);
     match download_from(source, name) {
         Ok(_) => Ok(()),
         Err(e) if had_cache => {
             eprintln!(
-                "texforge: could not refresh template '{}' ({}); keeping cached copy",
+                "letria: could not refresh template '{}' ({}); keeping cached copy",
                 label, e
             );
             Ok(())
@@ -575,8 +638,7 @@ pub fn refresh_all() -> Result<()> {
     let sources = load_sources().unwrap_or_else(|_| vec![TemplateSource::official()]);
     for entry in &entries {
         let label = label_for(&entry.source, &entry.name);
-        let dir = cache_dir_for(&entry.source, &entry.name)?;
-        if is_local_install(&dir) {
+        if has_local_install(&entry.source, &entry.name)? {
             continue;
         }
         print!("Refreshing '{}'... ", label);
@@ -681,7 +743,7 @@ mod tests {
 
     /// Run `f` with `HOME` and `XDG_CONFIG_HOME` pointing at a fresh tempdir,
     /// holding [`crate::test_sync::ENV_LOCK`] so no other test sees the swap.
-    /// Keeps the real `~/.texforge` template store untouched.
+    /// Keeps the real `~/.letria` template store untouched.
     fn with_temp_home(f: impl FnOnce(&std::path::Path)) {
         let _env = templates_dir_lock();
         let tmp = tempfile::tempdir().unwrap();
@@ -721,7 +783,7 @@ mod tests {
                 msg,
                 "Template 'nonexistent-template-xyz-456' could not be downloaded: \
                  The template registry refused the request (HTTP 403). \
-                 Run 'texforge template add nonexistent-template-xyz-456' to retry."
+                 Run 'letria template add nonexistent-template-xyz-456' to retry."
             );
         });
     }
@@ -790,13 +852,13 @@ mod tests {
         let url = TemplateSource::official().tarball_url();
         assert_eq!(
             url,
-            "https://codeload.github.com/UniverLab/texforge-templates/tar.gz/refs/heads/main"
+            "https://codeload.github.com/UniverLab/letria-templates/tar.gz/refs/heads/main"
         );
         assert!(url.starts_with("https://codeload.github.com/"));
         assert!(!url.contains("api.github.com"));
         assert_eq!(
             TemplateSource::official().registry_url(),
-            "https://raw.githubusercontent.com/UniverLab/texforge-templates/main/registry.toml"
+            "https://raw.githubusercontent.com/UniverLab/letria-templates/main/registry.toml"
         );
     }
 
@@ -1112,5 +1174,40 @@ version = "0.1.0"
 
         clear_download_override();
         std::fs::remove_dir_all(&test_dir).unwrap();
+    }
+
+    #[test]
+    fn templates_fall_back_to_legacy_texforge_and_letria_wins() {
+        with_temp_home(|home| {
+            let legacy_tpl = home.join(".texforge/templates/report");
+            std::fs::create_dir_all(&legacy_tpl).unwrap();
+            std::fs::write(legacy_tpl.join("template.toml"), "id = \"report\"\n").unwrap();
+            std::fs::write(legacy_tpl.join("main.tex"), "legacy-content").unwrap();
+            write_cache_meta(&legacy_tpl).unwrap();
+
+            let listed = list_cached_entries().unwrap();
+            assert_eq!(
+                listed,
+                vec![CachedTemplate {
+                    name: "report".to_string(),
+                    source: "official".to_string(),
+                }]
+            );
+            assert_eq!(
+                resolve("report").unwrap().files.get("main.tex").unwrap(),
+                b"legacy-content"
+            );
+
+            let letria_tpl = home.join(".letria/templates/report");
+            std::fs::create_dir_all(&letria_tpl).unwrap();
+            std::fs::write(letria_tpl.join("template.toml"), "id = \"report\"\n").unwrap();
+            std::fs::write(letria_tpl.join("main.tex"), "letria-content").unwrap();
+            write_cache_meta(&letria_tpl).unwrap();
+
+            assert_eq!(
+                resolve("report").unwrap().files.get("main.tex").unwrap(),
+                b"letria-content"
+            );
+        });
     }
 }

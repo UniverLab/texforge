@@ -1,8 +1,8 @@
-//! `texforge doctor` command implementation.
+//! `letria doctor` command implementation.
 //!
-//! Reports the verified state of everything texforge manages: the Tectonic
+//! Reports the verified state of everything letria manages: the Tectonic
 //! engine, its resource cache, fonts available to it, installed spell-check
-//! dictionaries, and whether the current directory is a texforge project.
+//! dictionaries, and whether the current directory is a letria project.
 //! It diagnoses, and refreshes an outdated managed Tectonic copy like a
 //! build does; it never repairs or cleans anything else.
 
@@ -21,7 +21,7 @@ use crate::linter;
 /// Every other section is purely informational; Tectonic is the one
 /// component a build cannot proceed without.
 pub fn execute() -> Result<()> {
-    println!("texforge doctor");
+    println!("letria doctor");
 
     compiler::refresh_managed_tectonic();
     let tectonic = compiler::locate_tectonic();
@@ -76,7 +76,7 @@ fn outdated_line(found: Option<&str>, pinned: &str) -> Option<String> {
     let version = found?;
     if is_older(version, pinned) {
         Some(format!(
-            "    ! older than the supported {pinned}; run 'texforge build' to update the managed copy, or remove this one from PATH\n"
+            "    ! older than the supported {pinned}; run 'letria build' to update the managed copy, or remove this one from PATH\n"
         ))
     } else {
         None
@@ -246,7 +246,7 @@ fn report_project() {
     let config_path = cwd.join("project.toml");
     if !config_path.exists() {
         println!(
-            "  \u{2717} not a texforge project (no project.toml in {})",
+            "  \u{2717} not a letria project (no project.toml in {})",
             cwd.display()
         );
         return;
@@ -302,7 +302,7 @@ mod tests {
         assert_eq!(
             outdated_line(Some("0.15.0"), "0.17.0"),
             Some(
-                "    ! older than the supported 0.17.0; run 'texforge build' to update the managed copy, or remove this one from PATH\n"
+                "    ! older than the supported 0.17.0; run 'letria build' to update the managed copy, or remove this one from PATH\n"
                     .to_string()
             )
         );

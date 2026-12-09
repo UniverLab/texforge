@@ -429,7 +429,7 @@ const RASTER_SCALE: f32 = 3.0;
 /// selectable text) rather than rasterizing it.
 ///
 /// Takes the SVG as a string rather than a pre-parsed `usvg::Tree`: `svg2pdf`
-/// depends on `usvg ^0.45` while the rest of texforge is on `usvg 0.48`, and
+/// depends on `usvg ^0.45` while the rest of letria is on `usvg 0.48`, and
 /// those are distinct incompatible types. Parsing here, with svg2pdf's own
 /// bundled usvg, avoids needing to bridge the two.
 fn svg_to_pdf(svg: &str) -> Result<Vec<u8>> {

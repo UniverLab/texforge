@@ -261,13 +261,13 @@ mod tests {
     fn skip_message_is_one_line_and_names_language_path_and_reason() {
         let msg = skip_message(
             "spanish",
-            Some(Path::new("/home/user/.texforge/dicts/spanish.txt")),
+            Some(Path::new("/home/user/.letria/dicts/spanish.txt")),
             "network disabled during tests",
         );
         assert_eq!(msg.lines().count(), 1, "must be exactly one line: {}", msg);
         assert!(msg.contains("spanish"), "must name the language: {}", msg);
         assert!(
-            msg.contains("/home/user/.texforge/dicts/spanish.txt"),
+            msg.contains("/home/user/.letria/dicts/spanish.txt"),
             "must name the expected dictionary path: {}",
             msg
         );
@@ -282,11 +282,11 @@ mod tests {
     fn using_message_is_one_line_and_names_language_and_path_for_wordlist() {
         let msg = using_message(
             "spanish",
-            &DictionaryLocation::Wordlist(PathBuf::from("/home/user/.texforge/dicts/spanish.txt")),
+            &DictionaryLocation::Wordlist(PathBuf::from("/home/user/.letria/dicts/spanish.txt")),
         );
         assert_eq!(msg.lines().count(), 1, "must be exactly one line: {}", msg);
         assert!(msg.contains("spanish"));
-        assert!(msg.contains("/home/user/.texforge/dicts/spanish.txt"));
+        assert!(msg.contains("/home/user/.letria/dicts/spanish.txt"));
     }
 
     /// Requirement 7: `using_message` names the language and what it is
@@ -297,14 +297,14 @@ mod tests {
         let msg = using_message(
             "spanish",
             &DictionaryLocation::Hunspell {
-                dic: PathBuf::from("/home/user/.texforge/dicts/spanish.dic"),
-                aff: PathBuf::from("/home/user/.texforge/dicts/spanish.aff"),
+                dic: PathBuf::from("/home/user/.letria/dicts/spanish.dic"),
+                aff: PathBuf::from("/home/user/.letria/dicts/spanish.aff"),
             },
         );
         assert_eq!(msg.lines().count(), 1, "must be exactly one line: {}", msg);
         assert!(msg.contains("spanish"));
-        assert!(msg.contains("/home/user/.texforge/dicts/spanish.dic"));
-        assert!(msg.contains("/home/user/.texforge/dicts/spanish.aff"));
+        assert!(msg.contains("/home/user/.letria/dicts/spanish.dic"));
+        assert!(msg.contains("/home/user/.letria/dicts/spanish.aff"));
     }
 
     // --- TE10: a global default must not silently override the document's
@@ -320,10 +320,10 @@ mod tests {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let home = TempDir::new().unwrap();
-        fs::create_dir_all(home.path().join(".texforge").join("dicts")).unwrap();
+        fs::create_dir_all(home.path().join(".letria").join("dicts")).unwrap();
         fs::write(
             home.path()
-                .join(".texforge")
+                .join(".letria")
                 .join("dicts")
                 .join("english.txt"),
             "hello\nworld\n",
@@ -370,7 +370,7 @@ mod tests {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let home = TempDir::new().unwrap();
-        fs::create_dir_all(home.path().join(".texforge").join("dicts")).unwrap();
+        fs::create_dir_all(home.path().join(".letria").join("dicts")).unwrap();
 
         let orig_home = std::env::var("HOME").ok();
         std::env::set_var("HOME", home.path());
@@ -401,10 +401,10 @@ mod tests {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let home = TempDir::new().unwrap();
-        fs::create_dir_all(home.path().join(".texforge").join("dicts")).unwrap();
+        fs::create_dir_all(home.path().join(".letria").join("dicts")).unwrap();
         fs::write(
             home.path()
-                .join(".texforge")
+                .join(".letria")
                 .join("dicts")
                 .join("english.txt"),
             "hello\nworld\n",
@@ -440,10 +440,10 @@ mod tests {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let home = TempDir::new().unwrap();
-        fs::create_dir_all(home.path().join(".texforge").join("dicts")).unwrap();
+        fs::create_dir_all(home.path().join(".letria").join("dicts")).unwrap();
         fs::write(
             home.path()
-                .join(".texforge")
+                .join(".letria")
                 .join("dicts")
                 .join("english.txt"),
             "hello\nworld\n",

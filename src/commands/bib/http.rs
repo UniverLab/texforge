@@ -75,7 +75,7 @@ pub struct BibHttpClient {
 impl BibHttpClient {
     pub fn new(cache_dir: PathBuf, no_cache: bool) -> Result<Self> {
         let _ = rustls::crypto::ring::default_provider().install_default();
-        let user_agent = format!("texforge/{}", env!("CARGO_PKG_VERSION"));
+        let user_agent = format!("letria/{}", env!("CARGO_PKG_VERSION"));
         let client = reqwest::blocking::Client::builder()
             .connect_timeout(REQUEST_TIMEOUT)
             .timeout(REQUEST_TIMEOUT)

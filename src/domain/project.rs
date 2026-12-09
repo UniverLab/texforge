@@ -104,7 +104,7 @@ pub enum Reproducible {
     Epoch(u64),
 }
 
-/// Represents a `TexForge` project.
+/// Represents a `Letria` project.
 #[derive(Debug)]
 pub struct Project {
     pub root: PathBuf,
@@ -183,7 +183,7 @@ fn reject_legacy_keys(config_path: &Path, table: &toml::Table) -> Result<()> {
         .collect();
     let fixes: Vec<String> = offenders.iter().map(|(_, new)| fix_line(new)).collect();
     anyhow::bail!(
-        "{} uses keys renamed in texforge 0.9:\n{}\n\n\
+        "{} uses keys renamed in letria 0.9:\n{}\n\n\
          Edit the file by hand (it is never modified for you):\n{}",
         config_path.display(),
         renames.join("\n"),

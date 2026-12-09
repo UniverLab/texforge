@@ -425,7 +425,7 @@ fn find_tectonic() -> Result<std::path::PathBuf> {
         if let Some(version) = tectonic_version::query_tectonic_version(&path) {
             if tectonic_version::is_older(&version, TECTONIC_VERSION) {
                 eprintln!(
-                    "warning: Tectonic {} at {} is older than the {} that texforge supports; BibTeX fixes are missing. Remove it from PATH or run 'texforge doctor'.",
+                    "warning: Tectonic {} at {} is older than the {} that letria supports; BibTeX fixes are missing. Remove it from PATH or run 'letria doctor'.",
                     version,
                     path.display(),
                     TECTONIC_VERSION
@@ -465,6 +465,7 @@ pub(crate) fn locate_tectonic() -> Option<std::path::PathBuf> {
     // Check known locations
     [
         tectonic_managed_path().ok(),
+        legacy_tectonic_managed_path().ok(),
         dirs::home_dir().map(|h| h.join(".cargo/bin").join(TECTONIC_BIN)),
         Some("/usr/local/bin/tectonic".into()),
         Some("/opt/homebrew/bin/tectonic".into()),
@@ -495,6 +496,12 @@ fn tectonic_download_url(target: &str) -> String {
 
 fn tectonic_managed_path() -> Result<std::path::PathBuf> {
     dirs::home_dir()
+        .map(|h| h.join(".letria").join("bin").join(TECTONIC_BIN))
+        .ok_or_else(|| anyhow::anyhow!("Could not determine home directory"))
+}
+
+fn legacy_tectonic_managed_path() -> Result<std::path::PathBuf> {
+    dirs::home_dir()
         .map(|h| h.join(".texforge").join("bin").join(TECTONIC_BIN))
         .ok_or_else(|| anyhow::anyhow!("Could not determine home directory"))
 }
@@ -509,7 +516,7 @@ fn install_tectonic(dest: &std::path::Path) -> Result<()> {
 
     let response = reqwest::blocking::Client::new()
         .get(&url)
-        .header("User-Agent", "texforge")
+        .header("User-Agent", "letria")
         .send()
         .context("Failed to download tectonic")?;
 
@@ -759,12 +766,35 @@ mod tests {
     }
 
     #[test]
-    fn tectonic_managed_path_returns_home_texforge() {
+    fn tectonic_managed_path_returns_home_letria() {
         let result = tectonic_managed_path();
         assert!(result.is_ok());
         let path = result.unwrap();
-        assert!(path.to_string_lossy().contains(".texforge"));
+        assert!(path.to_string_lossy().contains(".letria"));
         assert!(path.to_string_lossy().contains("bin"));
+    }
+
+    #[test]
+    fn locate_tectonic_falls_back_to_legacy_and_letria_wins() {
+        let _env = crate::test_sync::ENV_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let tmp = tempfile::tempdir().unwrap();
+        let _guard = crate::test_sync::EnvGuard::capture(&["HOME", "PATH"]);
+        let empty_path = tmp.path().join("empty-path");
+        std::fs::create_dir_all(&empty_path).unwrap();
+        std::env::set_var("HOME", tmp.path());
+        std::env::set_var("PATH", &empty_path);
+
+        let legacy_bin = tmp.path().join(".texforge").join("bin").join(TECTONIC_BIN);
+        std::fs::create_dir_all(legacy_bin.parent().unwrap()).unwrap();
+        std::fs::write(&legacy_bin, b"legacy").unwrap();
+        assert_eq!(locate_tectonic(), Some(legacy_bin));
+
+        let letria_bin = tmp.path().join(".letria").join("bin").join(TECTONIC_BIN);
+        std::fs::create_dir_all(letria_bin.parent().unwrap()).unwrap();
+        std::fs::write(&letria_bin, b"letria").unwrap();
+        assert_eq!(locate_tectonic(), Some(letria_bin));
     }
 
     #[test]
@@ -1433,7 +1463,7 @@ mod tests {
         assert!(stray.is_empty(), "nothing auxiliary may stay: {stray:?}");
     }
 
-    /// With `TEXFORGE_SINGLE_PROCESS` set, `compile` builds through the
+    /// With `LETRIA_SINGLE_PROCESS` set, `compile` builds through the
     /// old single call and never takes the fallback branch, so no
     /// fallback warning is produced. Skips without Tectonic.
     #[test]
@@ -1441,8 +1471,11 @@ mod tests {
         let _env = crate::test_sync::ENV_LOCK
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let _guard = crate::test_sync::EnvGuard::capture(&["TEXFORGE_SINGLE_PROCESS"]);
-        std::env::set_var("TEXFORGE_SINGLE_PROCESS", "1");
+        let _guard = crate::test_sync::EnvGuard::capture(&[
+            "LETRIA_SINGLE_PROCESS",
+            "TEXFORGE_SINGLE_PROCESS",
+        ]);
+        std::env::set_var("LETRIA_SINGLE_PROCESS", "1");
         if locate_tectonic().is_none() {
             eprintln!("skipping: tectonic not available in environment");
             return;

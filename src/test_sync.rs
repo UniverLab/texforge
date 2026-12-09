@@ -16,7 +16,7 @@ pub static CWD_LOCK: Mutex<()> = Mutex::new(());
 /// Held for the duration of every test that mutates `HOME` or
 /// `XDG_CONFIG_HOME`. `config_file_path` and `dirs::home_dir` read both,
 /// so an unguarded swap sends another test's config read or write to the
-/// wrong directory — up to the developer's real `~/.texforge`. A poisoned
+/// wrong directory — up to the developer's real `~/.letria`. A poisoned
 /// lock (a test already failed) is still usable: the failure itself is
 /// reported by the panicking test.
 pub static ENV_LOCK: Mutex<()> = Mutex::new(());

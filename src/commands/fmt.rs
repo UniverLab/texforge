@@ -1,4 +1,4 @@
-//! `texforge fmt` command implementation.
+//! `letria fmt` command implementation.
 
 use std::path::Path;
 
@@ -31,10 +31,7 @@ pub fn execute(check: bool) -> Result<()> {
     }
 
     if check && unformatted > 0 {
-        anyhow::bail!(
-            "{} file(s) need formatting — run 'texforge fmt'",
-            unformatted
-        );
+        anyhow::bail!("{} file(s) need formatting — run 'letria fmt'", unformatted);
     } else if check {
         println!("  ◇ All files formatted correctly");
     } else {

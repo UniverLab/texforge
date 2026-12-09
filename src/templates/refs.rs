@@ -46,13 +46,13 @@ pub fn parse_ref(input: &str) -> Result<(Option<String>, String)> {
             if source.is_empty() || name.is_empty() || name.contains('/') {
                 anyhow::bail!(
                     "'{input}' is neither a local folder nor a registry template name. \
-                     Use a registry name (texforge template list) or a path to a template folder."
+                     Use a registry name (letria template list) or a path to a template folder."
                 );
             }
             if !is_valid_name(source) {
                 anyhow::bail!(
                     "'{input}' is neither a local folder nor a registry template name. \
-                     Use a registry name (texforge template list) or a path to a template folder."
+                     Use a registry name (letria template list) or a path to a template folder."
                 );
             }
             Ok((Some(source.to_string()), name.to_string()))
@@ -85,7 +85,7 @@ pub fn resolve_in(
             .ok_or_else(|| {
                 anyhow::anyhow!(
                     "Template '{wanted_name}' not found in source '{source}'. \
-                     Run 'texforge template list' to see what it offers."
+                     Run 'letria template list' to see what it offers."
                 )
             });
     }
@@ -97,7 +97,7 @@ pub fn resolve_in(
     match matching.as_slice() {
         [] => anyhow::bail!(
             "Template '{wanted_name}' not found. \
-             Run 'texforge template list' to see available templates."
+             Run 'letria template list' to see available templates."
         ),
         [only] => Ok((*only).clone()),
         _ => {

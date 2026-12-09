@@ -1,4 +1,4 @@
-# Frozen 1.0 command surface for texforge.
+# Frozen 1.0 command surface for letria.
 # One line per command path and long flag, sorted (BTreeSet order).
 # `tests/cli_surface.rs` walks the compiled binary's `--help` output and
 # fails when it drifts from these rows. To change the surface deliberately,

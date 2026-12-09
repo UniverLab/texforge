@@ -37,7 +37,7 @@ pub struct Span {
     pub font: FontStyle,
 }
 
-/// An 8-bit RGB triple, the only colour vocabulary texforge emits.
+/// An 8-bit RGB triple, the only colour vocabulary letria emits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Rgb {
     pub r: u8,

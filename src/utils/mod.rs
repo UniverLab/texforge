@@ -4,23 +4,23 @@ use std::path::Path;
 
 use anyhow::Context;
 
-/// Get the `TexForge` data directory (~/.texforge)
+/// Get the `Letria` data directory (~/.letria)
 pub fn data_dir() -> anyhow::Result<std::path::PathBuf> {
     let home =
         dirs::home_dir().ok_or_else(|| anyhow::anyhow!("Could not determine home directory"))?;
-    let data_dir = home.join(".texforge");
+    let data_dir = home.join(".letria");
     std::fs::create_dir_all(&data_dir)?;
     Ok(data_dir)
 }
 
-/// Get the templates directory (~/.texforge/templates)
+/// Get the templates directory (~/.letria/templates)
 pub fn templates_dir() -> anyhow::Result<std::path::PathBuf> {
     let dir = data_dir()?.join("templates");
     std::fs::create_dir_all(&dir)?;
     Ok(dir)
 }
 
-/// Get the cache directory (~/.texforge/cache)
+/// Get the cache directory (~/.letria/cache)
 pub fn cache_dir() -> anyhow::Result<std::path::PathBuf> {
     let dir = data_dir()?.join("cache");
     std::fs::create_dir_all(&dir)?;
@@ -285,7 +285,7 @@ mod tests {
         let result = data_dir();
         assert!(result.is_ok());
         let path = result.unwrap();
-        assert!(path.to_string_lossy().contains(".texforge"));
+        assert!(path.to_string_lossy().contains(".letria"));
     }
 
     #[test]

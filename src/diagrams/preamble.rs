@@ -3,8 +3,8 @@
 //! The rewrite emits `\includegraphics` (needs `graphicx`) and, for a
 //! diagram written with `pos=H`, `\begin{figure}[H]` (needs `float`). A
 //! document whose preamble loads neither fails with `Undefined control
-//! sequence` pointing at the diagram *the author wrote* — texforge
-//! introduced the dependency, so texforge satisfies it, by editing the
+//! sequence` pointing at the diagram *the author wrote* — letria
+//! introduced the dependency, so letria satisfies it, by editing the
 //! **temporary build copy only**: the author's sources are never touched.
 
 use std::path::{Path, PathBuf};

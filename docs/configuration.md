@@ -6,19 +6,19 @@ order: 8
 
 # Configuration
 
-Texforge has two configuration layers: a **global user config** (who you
+Letria has two configuration layers: a **global user config** (who you
 are, your defaults) and a **per-project manifest** (`project.toml`).
 
 ## Global configuration
 
-Stored in `~/.texforge/config.toml` (or
-`$XDG_CONFIG_HOME/texforge/config.toml`). These values are used as
+Stored in `~/.letria/config.toml` (or
+`$XDG_CONFIG_HOME/letria/config.toml`). These values are used as
 replaceable placeholders in templates.
 
 **Interactive setup:**
 
 ```bash
-texforge config
+letria config
 ```
 
 The wizard asks for:
@@ -31,18 +31,18 @@ The wizard asks for:
 **Command-line interface:**
 
 ```bash
-texforge config list                      # view all settings
-texforge config name                      # get a value
-texforge config name "Ada Lovelace"       # set a value
-texforge config email "ada@example.com"
-texforge config institution "University of Tech"
-texforge config language "spanish"
+letria config list                      # view all settings
+letria config name                      # get a value
+letria config name "Ada Lovelace"       # set a value
+letria config email "ada@example.com"
+letria config institution "University of Tech"
+letria config language "spanish"
 ```
 
 ## Project manifest — `project.toml`
 
-Every texforge project has a `project.toml` at its root. It is generated
-by `texforge new` / `texforge init`:
+Every letria project has a `project.toml` at its root. It is generated
+by `letria new` / `letria init`:
 
 ```toml
 [document]
@@ -73,12 +73,12 @@ entry = "main.tex"
 
 | Key | Description |
 |---|---|
-| `document.title` | Document title. `texforge new` writes the `title` from `--values` when the file sets one, otherwise the project name. It also names the built PDF (see [Building](building.md)). |
+| `document.title` | Document title. `letria new` writes the `title` from `--values` when the file sets one, otherwise the project name. It also names the built PDF (see [Building](building.md)). |
 | `document.author` | Document author |
 | `document.template` | Template the project was created from |
 | `build.entry` | Entry `.tex` file passed to the engine |
 | `build.bibliography` | Optional `.bib` file used by the linter |
-| `build.reproducible` | Optional: pin `SOURCE_DATE_EPOCH` so identical source plus the same Tectonic version yields an identical PDF. `true` uses a fixed default epoch; a number pins an explicit epoch (`reproducible = 1700000000`); `false` or absent keeps the default behaviour. Overridden by `texforge build --reproducible` when that flag is present. |
+| `build.reproducible` | Optional: pin `SOURCE_DATE_EPOCH` so identical source plus the same Tectonic version yields an identical PDF. `true` uses a fixed default epoch; a number pins an explicit epoch (`reproducible = 1700000000`); `false` or absent keeps the default behaviour. Overridden by `letria build --reproducible` when that flag is present. |
 | `diagrams.style` | Optional: document-wide default diagram style preset (`default`, `editorial`, `monochrome`, `technical`, `diagram-design`; see [Diagrams](diagrams.md)). A `style=` on the diagram environment itself overrides this. |
 | `highlight.theme` | Optional: code-listing palette family (`github`, `one-light`; see [Code listings](listings.md)). |
 | `highlight.style` | Optional: document-wide listing style (`light`, `light-mono`, `dark`, `dark-mono`). A block's `style=` option wins over it. |
@@ -94,7 +94,7 @@ entry = "main.tex"
 Projects created before 0.9 used Spanish key names. Those keys are **not**
 accepted — there is no alias, no deprecation warning and no `migrate`
 command. Loading such a project fails with an error naming each key to
-rename and the file it came from; texforge never edits `project.toml` for
+rename and the file it came from; letria never edits `project.toml` for
 you.
 
 | Before 0.9 | Current |

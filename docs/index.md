@@ -1,12 +1,12 @@
 ---
-title: Texforge
+title: Letria
 description: A unified LaTeX workspace — write, render diagrams, and build PDFs with one self-contained tool.
 order: 1
 ---
 
-# Texforge
+# Letria
 
-Texforge is a unified LaTeX workspace: one tool for writing, rendering
+Letria is a unified LaTeX workspace: one tool for writing, rendering
 diagrams (Mermaid, Graphviz) and building PDFs. Set it up once and stay
 focused on your document.
 
@@ -15,10 +15,10 @@ Node.js, a browser, or Graphviz installed — the LaTeX engine
 ([Tectonic](https://tectonic-typesetting.github.io/)) is downloaded
 automatically on first build, and diagrams are rendered in pure Rust.
 
-## Why texforge
+## Why letria
 
 A classic LaTeX setup means installing a multi-gigabyte distribution,
-wiring up `latexmk`, and gluing external renderers for diagrams. Texforge
+wiring up `latexmk`, and gluing external renderers for diagrams. Letria
 collapses that into a single workflow:
 
 - **One-command setup** — install once; engine, templates and diagram
@@ -28,13 +28,13 @@ collapses that into a single workflow:
 - **Code listings** — highlight source blocks with the `code` environment;
   pure-Rust, no `listings`/`minted` setup.
 - **Guided workflows** — start a new project or migrate an existing one
-  with `texforge init`.
+  with `letria init`.
 - **Template registry** — install, manage and validate templates, with a
   built-in offline fallback.
 - **Build and live edit** — compile once or use watch mode.
 - **Smart linting** — catch missing files, broken references, bibliography
   keys, unclosed environments, and spelling errors before compiling; verify
-  DOIs and arXiv identifiers with `texforge bib check`.
+  DOIs and arXiv identifiers with `letria bib check`.
 - **Opinionated formatter** — one canonical `.tex` style, clean git diffs.
 
 ## How the documentation is organized
@@ -51,7 +51,7 @@ collapses that into a single workflow:
 
 ## Part of UniverLab
 
-Texforge is an experiment of [UniverLab](https://github.com/UniverLab),
+Letria is an experiment of [UniverLab](https://github.com/UniverLab),
 an open computational laboratory. It follows the lab's engineering
 principles: one tool one job, reproducibility first, offline-friendly
 design.

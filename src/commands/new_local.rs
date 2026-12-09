@@ -1,4 +1,4 @@
-//! Local template folders for `texforge new -t <path>`.
+//! Local template folders for `letria new -t <path>`.
 //!
 //! A `-t` value is a path when it starts with `./`, `../`, `/`, `~/` or is
 //! `.`/`..` (one trailing `/` is allowed), or when a directory of that exact
@@ -8,7 +8,7 @@
 //! uses, so tests can point it at a temporary directory.
 //!
 //! A local template is used in place: nothing is copied into
-//! `~/.texforge/templates/` and no registry request is made. The folder is
+//! `~/.letria/templates/` and no registry request is made. The folder is
 //! read with the same checks `template add` runs on a local folder
 //! (`template.toml` present, manifest `id` usable, `main.tex` present,
 //! unsafe entries skipped), and the recorded template name is the manifest

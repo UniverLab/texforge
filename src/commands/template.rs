@@ -1,4 +1,4 @@
-//! `texforge template` command implementation.
+//! `letria template` command implementation.
 
 use std::collections::HashSet;
 
@@ -161,7 +161,7 @@ pub fn list(include_remote: bool, json: bool) -> Result<()> {
                 println!("{line}");
             }
         }
-        println!("\nRun 'texforge template add <name>' (or '<source>/<name>') to install.");
+        println!("\nRun 'letria template add <name>' (or '<source>/<name>') to install.");
     }
     Ok(())
 }
@@ -309,13 +309,13 @@ mod tests {
     }
 
     fn write_config(home: &std::path::Path, contents: &str) {
-        let dir = home.join("texforge");
+        let dir = home.join("letria");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("config.toml"), contents).unwrap();
     }
 
     const ACME_CONFIG: &str =
-        "[[template_sources]]\nname = \"acme\"\nrepo = \"acme/texforge-templates\"\n";
+        "[[template_sources]]\nname = \"acme\"\nrepo = \"acme/letria-templates\"\n";
 
     fn two_sources() {
         crate::templates::set_list_override(|source| match source {
@@ -333,7 +333,7 @@ mod tests {
     }
 
     fn write_flat_template(home: &std::path::Path, name: &str) {
-        let dir = home.join(".texforge/templates").join(name);
+        let dir = home.join(".letria/templates").join(name);
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("template.toml"), "id = \"x\"\n").unwrap();
         std::fs::write(dir.join("main.tex"), "flat-content").unwrap();
@@ -367,7 +367,7 @@ mod tests {
                 msg,
                 format!(
                     "'{source}' is neither a local folder nor a registry template name. \
-                     Use a registry name (texforge template list) or a path to a template folder."
+                     Use a registry name (letria template list) or a path to a template folder."
                 )
             );
         }
@@ -403,7 +403,7 @@ mod tests {
 
             add(&source, false).unwrap();
             assert!(home
-                .join(".texforge/templates/lab-report/.local_source")
+                .join(".letria/templates/lab-report/.local_source")
                 .is_file());
 
             let msg = add(&source, false).unwrap_err().to_string();
@@ -454,7 +454,7 @@ mod tests {
             .unwrap();
             std::fs::write(src.join("main.tex"), "local").unwrap();
             add(&src.to_string_lossy(), false).unwrap();
-            let installed = home.join(".texforge/templates/lab-report");
+            let installed = home.join(".letria/templates/lab-report");
             assert!(installed.join(".local_source").is_file());
 
             crate::templates::set_download_override(|_name| {
@@ -494,7 +494,7 @@ mod tests {
             let err = add("lab-report", true).unwrap_err().to_string();
 
             assert!(err.contains("network is down"), "{err}");
-            let installed = home.join(".texforge/templates/lab-report");
+            let installed = home.join(".letria/templates/lab-report");
             assert!(installed.join(".local_source").is_file());
             assert_eq!(std::fs::read(installed.join("main.tex")).unwrap(), b"local");
         });
@@ -530,8 +530,8 @@ mod tests {
             let msg = add("dup", false).unwrap_err().to_string();
             assert!(msg.contains("  - acme/dup"), "{msg}");
             assert!(msg.contains("  - official/dup"), "{msg}");
-            assert!(!home.join(".texforge/templates/dup").exists(), "{msg}");
-            assert!(!home.join(".texforge/templates/acme").exists(), "{msg}");
+            assert!(!home.join(".letria/templates/dup").exists(), "{msg}");
+            assert!(!home.join(".letria/templates/acme").exists(), "{msg}");
         });
     }
 
@@ -546,9 +546,9 @@ mod tests {
                 Ok(files)
             });
             add("acme/dup", false).unwrap();
-            let nested = home.join(".texforge/templates/acme/dup/main.tex");
+            let nested = home.join(".letria/templates/acme/dup/main.tex");
             assert_eq!(std::fs::read(nested).unwrap(), b"acme-content");
-            assert!(!home.join(".texforge/templates/dup").exists());
+            assert!(!home.join(".letria/templates/dup").exists());
         });
     }
 
@@ -588,7 +588,7 @@ mod tests {
                 .unwrap()
                 .as_secs();
             std::fs::write(
-                home.join(".texforge/templates/legacy-tpl/.cache_meta.json"),
+                home.join(".letria/templates/legacy-tpl/.cache_meta.json"),
                 format!("{{\"fetched_at\":{now}}}"),
             )
             .unwrap();
@@ -657,12 +657,12 @@ mod tests {
             write_config(home, ACME_CONFIG);
             crate::templates::set_list_override(|_| Ok(Vec::new()));
             write_flat_template(home, "dup");
-            let nested = home.join(".texforge/templates/acme/dup");
+            let nested = home.join(".letria/templates/acme/dup");
             std::fs::create_dir_all(&nested).unwrap();
             std::fs::write(nested.join("template.toml"), "id = \"x\"\n").unwrap();
             remove("acme/dup").unwrap();
             assert!(!nested.exists());
-            assert!(home.join(".texforge/templates/dup").is_dir());
+            assert!(home.join(".letria/templates/dup").is_dir());
         });
     }
 

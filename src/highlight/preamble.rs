@@ -119,8 +119,8 @@ impl ListingFont {
     }
 }
 pub(crate) const BEGIN_MARKER: &str =
-    "% ---- texforge code listings (injected; do not edit, rebuild to refresh) ----";
-pub(crate) const END_MARKER: &str = "% ---- end texforge code listings ----";
+    "% ---- letria code listings (injected; do not edit, rebuild to refresh) ----";
+pub(crate) const END_MARKER: &str = "% ---- end letria code listings ----";
 
 /// Build the injected preamble block.
 ///
@@ -432,7 +432,7 @@ fn check_code_definition(line_text: &str, file: &str, line: usize) -> Result<()>
             }
             anyhow::bail!(
                 "the 'code' environment is already defined in {file}:{line} — \
-                 texforge rewrites \\begin{{code}} blocks itself and requires it to \
+                 letria rewrites \\begin{{code}} blocks itself and requires it to \
                  be free; rename your definition"
             );
         }
@@ -464,7 +464,7 @@ fn check_tfx_prefix(line_text: &str, file: &str, line: usize) -> Result<()> {
         {
             anyhow::bail!(
                 "\\tfx-prefixed command found in {file}:{line} — the \\tfx prefix is \
-                 reserved for texforge code highlighting; rename it"
+                 reserved for letria code highlighting; rename it"
             );
         }
         search = after;

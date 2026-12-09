@@ -1,7 +1,7 @@
 {
-  "title": "texforge",
+  "title": "Letria (formerly TeXForge)",
   "upload_type": "software",
-  "description": "Texforge is a unified LaTeX workspace — one tool for writing, rendering diagrams (Mermaid, Graphviz), and building PDFs. Set it up once and stay focused on your document.",
+  "description": "Letria is a unified LaTeX workspace — one tool for writing, rendering diagrams (Mermaid, Graphviz, D2), and building PDFs. Set it up once and stay focused on your document.",
   "creators": [
     {
       "name": "Martinez Bolivar, Jheison",
@@ -18,7 +18,7 @@
   ],
   "related_identifiers": [
     {
-      "identifier": "https://github.com/UniverLab/texforge",
+      "identifier": "https://github.com/UniverLab/letria",
       "relation": "isSupplementTo",
       "scheme": "url"
     }

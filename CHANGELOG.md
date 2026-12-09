@@ -1,11 +1,27 @@
 # Changelog
 
-All notable changes to texforge are documented in this file.
+All notable changes to Letria (formerly TeXForge) are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
+
+## [1.0.1] - 2026-12-09
+
+TeXForge is now **Letria** (`letria`).
+
+### Changed
+
+- Renamed the crate, primary CLI binary, help output, skill (`letria skill`), and repositories (`UniverLab/letria`, `UniverLab/letria-templates`) from TeXForge (`texforge`) to Letria (`letria`).
+- New configuration, caches, managed Tectonic, templates, and spell-check dictionaries are written under `~/.letria/` (or `$XDG_CONFIG_HOME/letria/config.toml`) and `.letria/` inside projects; new environment variables are `LETRIA_SINGLE_PROCESS` and `LETRIA_BLESS`.
+
+### Compatibility
+
+- The `texforge` binary is still shipped and runs the same commands, printing one warning line on stderr reminding you to switch to `letria`.
+- Running `texforge update` on 1.0.0 downloads the 1.0.1 `texforge` compatibility archive, verifies the signed `SHA256SUMS.txt`, and upgrades cleanly.
+- Existing `~/.texforge/`, `$XDG_CONFIG_HOME/texforge/`, `.texforge/`, `TEXFORGE_SINGLE_PROCESS`, and `TEXFORGE_BLESS` files and variables continue to work whenever their Letria counterparts are absent; when both exist, the Letria one wins.
+- To switch: install or update to 1.0.1 and call `letria` instead of `texforge` in scripts and workflows (e.g. `cargo install letria` or the install script from `UniverLab/letria`).
 
 ## [1.0.0] - 2026-12-07
 

@@ -1,4 +1,4 @@
-//! `texforge bib` command implementation.
+//! `letria bib` command implementation.
 
 pub mod http;
 pub mod model;
@@ -11,7 +11,7 @@ use serde::Serialize;
 use crate::domain::project::Project;
 use http::{BibHttpClient, LookupOutcome};
 
-/// Subcommands under `texforge bib`.
+/// Subcommands under `letria bib`.
 pub enum BibAction {
     Check {
         file: Option<PathBuf>,
@@ -42,7 +42,7 @@ pub struct BibCheckResult {
     pub found_title: Option<String>,
 }
 
-/// Execute a `texforge bib` subcommand.
+/// Execute a `letria bib` subcommand.
 pub fn execute(action: BibAction) -> Result<()> {
     match action {
         BibAction::Check {

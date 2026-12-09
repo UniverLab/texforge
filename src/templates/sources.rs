@@ -1,14 +1,14 @@
 //! Template sources: where templates are downloaded from.
 //!
-//! The official [`UniverLab/texforge-templates`](https://github.com/UniverLab/texforge-templates)
+//! The official [`UniverLab/letria-templates`](https://github.com/UniverLab/letria-templates)
 //! registry is always present and first. Users may add their own template
-//! repositories in `~/.texforge/config.toml` (or
-//! `$XDG_CONFIG_HOME/texforge/config.toml`) as `[[template_sources]]` tables:
+//! repositories in `~/.letria/config.toml` (or
+//! `$XDG_CONFIG_HOME/letria/config.toml`) as `[[template_sources]]` tables:
 //!
 //! ```toml
 //! [[template_sources]]
 //! name = "acme"
-//! repo = "acme/texforge-templates"
+//! repo = "acme/letria-templates"
 //! ref = "main"
 //! ```
 //!
@@ -20,7 +20,7 @@ use anyhow::{Context, Result};
 /// Reserved name of the official template registry.
 pub const OFFICIAL_NAME: &str = "official";
 /// `owner/name` of the official template registry.
-pub const OFFICIAL_REPO: &str = "UniverLab/texforge-templates";
+pub const OFFICIAL_REPO: &str = "UniverLab/letria-templates";
 /// Git ref of the official template registry.
 pub const OFFICIAL_REF: &str = "main";
 
@@ -76,7 +76,7 @@ impl TemplateSource {
 /// spec.
 pub fn load_sources() -> Result<Vec<TemplateSource>> {
     let mut sources = vec![TemplateSource::official()];
-    let path = crate::config::config_file_path()?;
+    let path = crate::config::read_config_file_path()?;
     let content = match std::fs::read_to_string(&path) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(sources),
         Err(e) => {
@@ -209,7 +209,7 @@ pub(crate) fn github_token() -> Option<String> {
 pub(crate) fn authed_get(url: &str, source: &TemplateSource) -> reqwest::blocking::RequestBuilder {
     let request = reqwest::blocking::Client::new()
         .get(url)
-        .header("User-Agent", "texforge");
+        .header("User-Agent", "letria");
     if source.is_official() {
         request
     } else if let Some(token) = github_token() {
@@ -253,7 +253,7 @@ mod tests {
         }
 
         fn write_config(&self, contents: &str) {
-            let dir = self.tmp.path().join("texforge");
+            let dir = self.tmp.path().join("letria");
             std::fs::create_dir_all(&dir).unwrap();
             std::fs::write(dir.join("config.toml"), contents).unwrap();
         }
@@ -394,11 +394,11 @@ mod tests {
         assert!(official.is_official());
         assert_eq!(
             official.tarball_url(),
-            "https://codeload.github.com/UniverLab/texforge-templates/tar.gz/refs/heads/main"
+            "https://codeload.github.com/UniverLab/letria-templates/tar.gz/refs/heads/main"
         );
         assert_eq!(
             official.registry_url(),
-            "https://raw.githubusercontent.com/UniverLab/texforge-templates/main/registry.toml"
+            "https://raw.githubusercontent.com/UniverLab/letria-templates/main/registry.toml"
         );
     }
 
@@ -507,5 +507,25 @@ mod tests {
         assert!(message.contains("gh auth login"), "{message}");
         assert!(!message.contains("super-secret-token"), "{message}");
         drop(env);
+    }
+
+    #[test]
+    fn legacy_config_sources_load_and_letria_wins() {
+        let env = Env::capture();
+        let legacy_dir = env.tmp.path().join("texforge");
+        std::fs::create_dir_all(&legacy_dir).unwrap();
+        std::fs::write(
+            legacy_dir.join("config.toml"),
+            "[[template_sources]]\nname = \"legacy\"\nrepo = \"legacy/tpls\"\n",
+        )
+        .unwrap();
+        let sources = load_sources().unwrap();
+        assert_eq!(sources.len(), 2);
+        assert_eq!(sources[1].name, "legacy");
+
+        env.write_config("[[template_sources]]\nname = \"modern\"\nrepo = \"modern/tpls\"\n");
+        let sources = load_sources().unwrap();
+        assert_eq!(sources.len(), 2);
+        assert_eq!(sources[1].name, "modern");
     }
 }

@@ -1,13 +1,13 @@
 ---
 title: CLI Reference
-description: Every texforge command and flag.
+description: Every letria command and flag.
 order: 10
 ---
 
 # CLI Reference
 
 ```
-texforge <command> [options]
+letria <command> [options]
 ```
 
 This page documents the 1.0 command surface exactly as the binary
@@ -29,17 +29,17 @@ table" because the codes are shared, not per-command.
 | `2` | Usage or network. A clap usage error (unknown command, bad flag value, missing argument); or `update` / `update --check` could not complete the release check (network, DNS, TLS, HTTP ≥ 400, unparsable response — the cause is the single line on stderr). |
 
 When the reader of a command's output goes away while it is still printing —
-`texforge skill | head`, `texforge outline | grep -q chapter`, a closed
+`letria skill | head`, `letria outline | grep -q chapter`, a closed
 terminal — the command stops quietly and exits `0`, with nothing on stderr.
 This applies to every command that prints; a command that fails on its own
 still prints `Error: ...` and exits `1`.
 
 ## Startup banner
 
-`texforge init`, the `texforge config` wizard and `texforge build --watch`
-draw the texforge banner above their prompt or header. The font follows the
+`letria init`, the `letria config` wizard and `letria build --watch`
+draw the letria banner above their prompt or header. The font follows the
 terminal width at the moment it is printed: the large font when the terminal
-is at least 82 columns wide — the width of its widest line — and a compact
+is at least 60 columns wide — the width of its widest line — and a compact
 four-line font otherwise. A banner line is never wrapped or cut.
 
 Nothing is printed when stdout is not a TTY (redirected, piped or captured),
@@ -47,12 +47,12 @@ and the `--json` commands (`stats`, `outline`) never draw the banner.
 
 ## Project lifecycle
 
-### texforge new
+### letria new
 
 Create a new project from a template.
 
 ```
-texforge new <name> [-t <template>] [--values <file>...]
+letria new <name> [-t <template>] [--values <file>...]
 ```
 
 | Flag | Value | Default |
@@ -75,8 +75,8 @@ in order, a later file's value replacing an earlier one, and the echoed
 
 Placeholder values resolve in this order: command-line values (including
 everything merged in from `--values` files), project config
-(`./.texforge/config.toml`), user config (the real `config_file_path()`
-value, never a hardcoded `~/.texforge/config.toml`), then the template
+(`./.letria/config.toml`), user config (the real `config_file_path()`
+value, never a hardcoded `~/.letria/config.toml`; `read_config_file_path()`), then the template
 default — where `{{user.name}}` and `{{user.email}}` fall back to
 `git config --get <key>` in the new project directory and finally to the
 empty string, while `{{institution.name}}` falls back to the empty string
@@ -86,9 +86,9 @@ not receive from a `--values` file, so a filled `author` or `institution`
 can always be traced:
 
 ```
-  ◇ author = "Alice" (from user config /home/ana/.config/texforge/config.toml)
-  ◇ institution = "MIT" (from project config ./.texforge/config.toml)
-  ◇ byline = "Alice" (from template default; {{user.name}} from user config /home/ana/.config/texforge/config.toml)
+  ◇ author = "Alice" (from user config /home/ana/.config/letria/config.toml)
+  ◇ institution = "MIT" (from project config ./.letria/config.toml)
+  ◇ byline = "Alice" (from template default; {{user.name}} from user config /home/ana/.config/letria/config.toml)
   ◇ byline = "Git User" (from template default; {{user.name}} from git config user.name)
   ◇ byline = "" (from template default; {{user.name}} empty: no user config and no git identity)
 ```
@@ -103,18 +103,18 @@ nothing, and a template with no manifest placeholders prints nothing.
 Example:
 
 ```
-texforge new mi-tesis -t apa-general --values cliente.yaml
-texforge new nda-2026 -t nda --values lab.toml --values client.toml
+letria new mi-tesis -t apa-general --values cliente.yaml
+letria new nda-2026 -t nda --values lab.toml --values client.toml
 ```
 
 Exit codes: see the table.
 
-### texforge init
+### letria init
 
 Interactive wizard — new project or migrate an existing one.
 
 ```
-texforge init
+letria init
 ```
 
 No flags.
@@ -122,20 +122,20 @@ No flags.
 Example:
 
 ```
-cd mi-tesis-existente/ && texforge init
+cd mi-tesis-existente/ && letria init
 ```
 
 Exit codes: see the table.
 
-### texforge build
+### letria build
 
 Compile the project to PDF.
 
 ```
-texforge build [--watch] [--delay <s>] [--verbose] [--reproducible[=<epoch>]]
+letria build [--watch] [--delay <s>] [--verbose] [--reproducible[=<epoch>]]
   [--preview] [--preview-page <n>] [--preview-out <path>]
   [--log <path>] [--max-overfull <pt>]
-texforge build --values <file>... [--out <path>] [<dir>]
+letria build --values <file>... [--out <path>] [<dir>]
 ```
 
 | Flag | Value | Default |
@@ -165,20 +165,20 @@ later file's value wins key by key.
 Example:
 
 ```
-texforge build --watch --delay 5 --preview
-texforge build --values client.toml --out ../nda-acme.pdf
-texforge build --values lab.toml --values client.toml --out ../nda-acme.pdf
-texforge build --values client.toml templates/nda
+letria build --watch --delay 5 --preview
+letria build --values client.toml --out ../nda-acme.pdf
+letria build --values lab.toml --values client.toml --out ../nda-acme.pdf
+letria build --values client.toml templates/nda
 ```
 
 Exit codes: see the table.
 
-### texforge clean
+### letria clean
 
 Remove build artifacts.
 
 ```
-texforge clean
+letria clean
 ```
 
 No flags.
@@ -186,19 +186,19 @@ No flags.
 Example:
 
 ```
-texforge clean
+letria clean
 ```
 
 Exit codes: see the table.
 
 ## Quality
 
-### texforge check
+### letria check
 
 Lint the project without compiling (includes spell-check).
 
 ```
-texforge check [--deny-warnings]
+letria check [--deny-warnings]
 ```
 
 | Flag | Value | Default |
@@ -208,17 +208,17 @@ texforge check [--deny-warnings]
 Example:
 
 ```
-texforge check --deny-warnings
+letria check --deny-warnings
 ```
 
 Exit codes: see the table.
 
-### texforge fmt
+### letria fmt
 
 Format `.tex` files in place.
 
 ```
-texforge fmt [--check]
+letria fmt [--check]
 ```
 
 | Flag | Value | Default |
@@ -228,25 +228,25 @@ texforge fmt [--check]
 Example:
 
 ```
-texforge fmt --check
+letria fmt --check
 ```
 
 Exit codes: see the table.
 
-### texforge bib
+### letria bib
 
 Bibliography verification commands.
 
 ```
-texforge bib <check>
+letria bib <check>
 ```
 
-### texforge bib check
+### letria bib check
 
 Verify every DOI and arXiv identifier in the project's `.bib` file against Crossref and arXiv.
 
 ```
-texforge bib check [--file <PATH>] [--offline] [--no-cache] [--deny-warnings] [--json]
+letria bib check [--file <PATH>] [--offline] [--no-cache] [--deny-warnings] [--json]
 ```
 
 | Flag | Value | Default |
@@ -260,30 +260,30 @@ texforge bib check [--file <PATH>] [--offline] [--no-cache] [--deny-warnings] [-
 Example:
 
 ```
-texforge bib check --deny-warnings
+letria bib check --deny-warnings
 ```
 
 Exit codes: `0` when all checked identifiers match (and no warnings when `--deny-warnings` is set); `1` when any identifier is missing, points to a different work, or triggers a denied warning.
 
 ## Templates
 
-### texforge template
+### letria template
 
 Manage templates. Every action is a subcommand below.
 
 ```
-texforge template <list|add|remove|validate|refresh|source>
+letria template <list|add|remove|validate|refresh|source>
 ```
 
 Example:
 
 ```
-texforge template list --local
+letria template list --local
 ```
 
 Exit codes: see the table.
 
-### texforge template list
+### letria template list
 
 List installed templates, plus every configured remote source by default.
 Each line shows its source in parentheses: `  - <name> (<source>)` (`official`
@@ -292,7 +292,7 @@ A source that cannot be fetched warns once as
 `Warning: source '<name>': <reason>` and never hides the other sources.
 
 ```
-texforge template list [--local] [--json]
+letria template list [--local] [--json]
 ```
 
 | Flag | Value | Default |
@@ -303,12 +303,12 @@ texforge template list [--local] [--json]
 Example:
 
 ```
-texforge template list --local
+letria template list --local
 ```
 
 Exit codes: see the table.
 
-#### `texforge template list --json` fields
+#### `letria template list --json` fields
 
 Top-level array, one object per template (installed, plus available without
 `--local`), sorted by `name`, then `source`:
@@ -319,12 +319,12 @@ Top-level array, one object per template (installed, plus available without
 | `source` | string | source name (`official`, or `built-in` for the embedded template) |
 | `installed` | boolean | true for installed templates, false for available ones |
 
-### texforge template add
+### letria template add
 
 Add a template from a registry source or from a local folder.
 
 ```
-texforge template add [--force] <source>
+letria template add [--force] <source>
 ```
 
 `<source>` is a template name, `source/name`, or a path to a template folder.
@@ -339,17 +339,17 @@ source: two sources offering the same name always clash.
 Example:
 
 ```
-texforge template add ./my-template --force
+letria template add ./my-template --force
 ```
 
 Exit codes: see the table.
 
-### texforge template remove
+### letria template remove
 
 Remove an installed template.
 
 ```
-texforge template remove <name>
+letria template remove <name>
 ```
 
 No flags. `<name>` is the installed template name, or `source/name` when
@@ -358,17 +358,17 @@ several installed sources offer it.
 Example:
 
 ```
-texforge template remove apa-general
+letria template remove apa-general
 ```
 
 Exit codes: see the table.
 
-### texforge template validate
+### letria template validate
 
 Verify template compatibility.
 
 ```
-texforge template validate <name>
+letria template validate <name>
 ```
 
 No flags. `<name>` is the installed template name.
@@ -376,17 +376,17 @@ No flags. `<name>` is the installed template name.
 Example:
 
 ```
-texforge template validate general
+letria template validate general
 ```
 
 Exit codes: see the table.
 
-### texforge template refresh
+### letria template refresh
 
 Refresh cached templates, bypassing the TTL — all of them, or one by name.
 
 ```
-texforge template refresh [name]
+letria template refresh [name]
 ```
 
 No flags. Omit `name` to refresh every cached template. `name` accepts the
@@ -395,28 +395,28 @@ No flags. Omit `name` to refresh every cached template. `name` accepts the
 Example:
 
 ```
-texforge template refresh general
+letria template refresh general
 ```
 
 Exit codes: see the table.
 
-### texforge template source
+### letria template source
 
 Manage extra template sources (registries). The official registry is always
 present and default; sources added here are stored as `[[template_sources]]`
 tables in the user config file.
 
 ```
-texforge template source <add|list|remove>
+letria template source <add|list|remove>
 ```
 
-### texforge template source add
+### letria template source add
 
 Add a template source from a GitHub repository. The reachability check runs
 unless `--no-check` is given; the config file is written only after it passes.
 
 ```
-texforge template source add [--ref <ref>] [--no-check] <name> <repo-or-url>
+letria template source add [--ref <ref>] [--no-check] <name> <repo-or-url>
 ```
 
 `<repo-or-url>` is `owner/name`, `https://github.com/owner/name` or
@@ -431,16 +431,16 @@ texforge template source add [--ref <ref>] [--no-check] <name> <repo-or-url>
 Example:
 
 ```
-texforge template source add acme https://github.com/acme/texforge-templates.git --ref v2
+letria template source add acme https://github.com/acme/letria-templates.git --ref v2
 ```
 
-### texforge template source list
+### letria template source list
 
 List the official source first (marked as default, never removable), then the
 configured ones: name, `owner/name` and ref.
 
 ```
-texforge template source list [--json]
+letria template source list [--json]
 ```
 
 | Flag | Meaning | Default |
@@ -450,16 +450,16 @@ texforge template source list [--json]
 Example:
 
 ```
-texforge template source list --json
+letria template source list --json
 ```
 
-### texforge template source remove
+### letria template source remove
 
 Remove a template source from the config file. Installed templates are left
 untouched.
 
 ```
-texforge template source remove <name>
+letria template source remove <name>
 ```
 
 No flags. Removing `official` or an unknown name is an error.
@@ -467,37 +467,37 @@ No flags. Removing `official` or an unknown name is an error.
 Example:
 
 ```
-texforge template source remove acme
+letria template source remove acme
 ```
 
 Exit codes: see the table.
 
 ## Spell-check
 
-### texforge spell
+### letria spell
 
 Manage the personal spell-check whitelist (dictionary). Every action is a
-subcommand below. Default scope is global (`~/.texforge/spell-words`); both
+subcommand below. Default scope is global (`~/.letria/spell-words`); both
 scopes are unioned at check time.
 
 ```
-texforge spell <add|list|remove>
+letria spell <add|list|remove>
 ```
 
 Example:
 
 ```
-texforge spell list --local
+letria spell list --local
 ```
 
 Exit codes: see the table.
 
-### texforge spell add
+### letria spell add
 
 Add one or more words to the whitelist.
 
 ```
-texforge spell add [--local|--global] <words>...
+letria spell add [--local|--global] <words>...
 ```
 
 | Flag | Value | Default |
@@ -510,17 +510,17 @@ texforge spell add [--local|--global] <words>...
 Example:
 
 ```
-texforge spell add LaTeX RGB --local
+letria spell add LaTeX RGB --local
 ```
 
 Exit codes: see the table.
 
-### texforge spell list
+### letria spell list
 
 List the effective whitelist words for the scope.
 
 ```
-texforge spell list [--local|--global]
+letria spell list [--local|--global]
 ```
 
 | Flag | Value | Default |
@@ -531,17 +531,17 @@ texforge spell list [--local|--global]
 Example:
 
 ```
-texforge spell list --global
+letria spell list --global
 ```
 
 Exit codes: see the table.
 
-### texforge spell remove
+### letria spell remove
 
 Remove one or more words from the whitelist.
 
 ```
-texforge spell remove [--local|--global] <words>...
+letria spell remove [--local|--global] <words>...
 ```
 
 | Flag | Value | Default |
@@ -552,19 +552,19 @@ texforge spell remove [--local|--global] <words>...
 Example:
 
 ```
-texforge spell remove RGB
+letria spell remove RGB
 ```
 
 Exit codes: see the table.
 
 ## PDF inspection
 
-### texforge pdf
+### letria pdf
 
 Inspect the compiled PDF. Every action is a subcommand below.
 
 ```
-texforge pdf <text|info|pages|check>
+letria pdf <text|info|pages|check>
 ```
 
 When a PDF font genuinely lacks a text mapping for some characters, extraction
@@ -577,17 +577,17 @@ instead of aborting.
 Example:
 
 ```
-texforge pdf info
+letria pdf info
 ```
 
 Exit codes: see the table.
 
-### texforge pdf text
+### letria pdf text
 
 Print the PDF text as a reader or accessibility tool would see it. Text is decoded font by font, so fonts of included figures never decode with a page font of the same resource name.
 
 ```
-texforge pdf text [--raw]
+letria pdf text [--raw]
 ```
 
 | Flag | Value | Default |
@@ -597,17 +597,17 @@ texforge pdf text [--raw]
 Example:
 
 ```
-texforge pdf text --raw
+letria pdf text --raw
 ```
 
 Exit codes: see the table.
 
-### texforge pdf info
+### letria pdf info
 
 Report pages, fonts (embedded?), and metadata.
 
 ```
-texforge pdf info
+letria pdf info
 ```
 
 No flags.
@@ -615,12 +615,12 @@ No flags.
 Example:
 
 ```
-texforge pdf info
+letria pdf info
 ```
 
 Exit codes: see the table.
 
-### texforge pdf pages
+### letria pdf pages
 
 Report which section opens each page (diff-friendly, one line per page).
 
@@ -629,7 +629,7 @@ section, appendices show letters, and headings deeper than `secnumdepth`
 show empty.
 
 ```
-texforge pdf pages
+letria pdf pages
 ```
 
 No flags.
@@ -637,12 +637,12 @@ No flags.
 Example:
 
 ```
-texforge pdf pages
+letria pdf pages
 ```
 
 Exit codes: see the table.
 
-### texforge pdf check
+### letria pdf check
 
 Check significant source words appear in the PDF text.
 
@@ -651,7 +651,7 @@ Length arguments of spacing commands (`\vspace`, `\hspace`, `\vskip`,
 prose, so they are never reported as missing words.
 
 ```
-texforge pdf check
+letria pdf check
 ```
 
 No flags.
@@ -659,19 +659,19 @@ No flags.
 Example:
 
 ```
-texforge pdf check
+letria pdf check
 ```
 
 Exit codes: see the table.
 
 ## Document analysis
 
-### texforge outline
+### letria outline
 
 Print the document's section tree.
 
 ```
-texforge outline [--json]
+letria outline [--json]
 ```
 
 | Flag | Value | Default |
@@ -681,7 +681,7 @@ texforge outline [--json]
 Example:
 
 ```
-texforge outline --json
+letria outline --json
 ```
 
 Starred sectioning commands (`\chapter*`, `\section*`, ...) are listed unnumbered: they keep their level and title but consume no number.
@@ -693,7 +693,7 @@ letters (`A`, `A.1`), and headings deeper than `secnumdepth` (`3` for
 
 Exit codes: see the table.
 
-#### `texforge outline --json` fields
+#### `letria outline --json` fields
 
 Top-level object:
 
@@ -712,12 +712,12 @@ Each entry of `sections`:
 | `file` | string | `.tex` file containing the section, relative to the project root |
 | `line` | integer | 1-based line of the section command within `file` |
 
-### texforge stats
+### letria stats
 
 Count words per section (default) or per `.tex` file.
 
 ```
-texforge stats [--by <section|file>] [--json]
+letria stats [--by <section|file>] [--json]
 ```
 
 | Flag | Value | Default |
@@ -737,12 +737,12 @@ letters (`A`, `A.1`), and headings deeper than `secnumdepth` (`3` for
 Example:
 
 ```
-texforge stats --by file --json
+letria stats --by file --json
 ```
 
 Exit codes: see the table.
 
-#### `texforge stats --json` fields
+#### `letria stats --json` fields
 
 Top-level object:
 
@@ -764,12 +764,12 @@ Each entry of `sections`:
 
 ## Preview
 
-### texforge preview
+### letria preview
 
 Rasterize the compiled PDF to PNG pages.
 
 ```
-texforge preview [--page <n>] [--scale <s>] [--out <dir>]
+letria preview [--page <n>] [--scale <s>] [--out <dir>]
 ```
 
 | Flag | Value | Default |
@@ -783,14 +783,14 @@ Before rasterizing, stale `page-<n>.png` files are deleted from the output folde
 Example:
 
 ```
-texforge preview --page 1 --scale 2.0 --out ./previews
+letria preview --page 1 --scale 2.0 --out ./previews
 ```
 
 Exit codes: see the table.
 
 ## Diagnostics
 
-### texforge doctor
+### letria doctor
 
 Diagnose the managed environment (Tectonic, cache, fonts, dictionaries, and
 project state). Like a build, `doctor` updates an outdated managed Tectonic
@@ -798,7 +798,7 @@ to the supported version, and warns when the Tectonic in `PATH` is older
 than the supported one.
 
 ```
-texforge doctor
+letria doctor
 ```
 
 No flags.
@@ -806,19 +806,19 @@ No flags.
 Example:
 
 ```
-texforge doctor
+letria doctor
 ```
 
 Exit codes: see the table.
 
 ## Agent skill
 
-### texforge skill
+### letria skill
 
 Print the agent skill embedded in this binary.
 
 ```
-texforge skill [--references|--list]
+letria skill [--references|--list]
 ```
 
 | Flag | Value | Default |
@@ -832,28 +832,28 @@ repository, so the text always matches the installed version. It names the
 version that printed it, so a stale copy can be spotted.
 
 The skill also instructs agents to suggest contributing back — drafting
-(not opening) issues for texforge or template defects, proposing reusable
-documents as templates for `UniverLab/texforge-templates`, and offering
+(not opening) issues for letria or template defects, proposing reusable
+documents as templates for `UniverLab/letria-templates`, and offering
 the user's own templates repository — always leaving the decision to the
 user.
 
 Example:
 
 ```
-texforge skill --references
+letria skill --references
 ```
 
 Exit codes: see the table.
 
 ## Maintenance
 
-### texforge update
+### letria update
 
-Update texforge to the latest stable release (always asks first; the prompt
+Update letria to the latest stable release (always asks first; the prompt
 defaults to NO).
 
 ```
-texforge update [--check] [--yes]
+letria update [--check] [--yes]
 ```
 
 | Flag | Value | Default |
@@ -861,7 +861,7 @@ texforge update [--check] [--yes]
 | `--check` | none (switch): only report whether an update is available, never download | off |
 | `--yes` | none (switch): install the update without asking | off (asks first) |
 
-`texforge update` fetches the latest stable GitHub release (drafts and
+`letria update` fetches the latest stable GitHub release (drafts and
 prereleases excluded), downloads the asset for your platform, verifies the
 minisign signature of the release's `SHA256SUMS.txt` (public key
 `RWRDOZx1ameWKtWCHDVp3YmIsBiJszM2U4SJbCMkZ8/iSkW9Pi1yWzDD`) before trusting
@@ -871,23 +871,23 @@ or a bad signature is refused before anything is installed; 0.x releases
 predate signing and stay lenient. It never updates silently. `--check` never
 prompts, never downloads, and never touches local paths.
 
-- A `cargo install` binary is refused: cargo owns that file, so run `cargo install --force texforge` instead (exits `0`).
+- A `cargo install` binary is refused: cargo owns that file, so run `cargo install --force letria` instead (exits `0`).
 - `--check` exits `1` when an update is available, `0` when up to date, `2` when the check could not be completed.
 
 Example:
 
 ```
-texforge update --check
+letria update --check
 ```
 
 Exit codes: see the table.
 
-### texforge uninstall
+### letria uninstall
 
-Remove everything texforge manages under `~/.texforge`.
+Remove everything letria manages under `~/.letria`.
 
 ```
-texforge uninstall [--yes] [--dry-run] [--include-spell-words]
+letria uninstall [--yes] [--dry-run] [--include-spell-words]
 ```
 
 | Flag | Value | Default |
@@ -896,24 +896,24 @@ texforge uninstall [--yes] [--dry-run] [--include-spell-words]
 | `--dry-run` | none (switch): print the plan without removing anything | off |
 | `--include-spell-words` | none (switch): also remove the personal spell dictionary (your own writing) | off (preserved) |
 
-The texforge binary itself is never removed by this command.
+The letria binary itself is never removed by this command.
 
 Example:
 
 ```
-texforge uninstall --dry-run
+letria uninstall --dry-run
 ```
 
 Exit codes: see the table.
 
 ## Configuration
 
-### texforge config
+### letria config
 
 Manage global configuration.
 
 ```
-texforge config [list|<key> [<value>]]
+letria config [list|<key> [<value>]]
 ```
 
 No flags. With no arguments, opens the interactive wizard (name, email,
@@ -924,7 +924,7 @@ shows its value; key plus value sets it. Valid keys: `name`, `email`,
 Example:
 
 ```
-texforge config language spanish
+letria config language spanish
 ```
 
 Exit codes: see the table.
@@ -941,4 +941,4 @@ file into a listing at build time (for example
 | Flag | Description |
 |---|---|
 | `--help` | Show help for any command |
-| `--version` | Show texforge version |
+| `--version` | Show letria version |

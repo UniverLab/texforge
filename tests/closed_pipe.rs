@@ -7,7 +7,7 @@ use std::os::fd::OwnedFd;
 use std::os::unix::net::UnixStream;
 use std::process::{Command, Stdio};
 
-const BIN: &str = env!("CARGO_BIN_EXE_texforge");
+const BIN: &str = env!("CARGO_BIN_EXE_letria");
 
 #[test]
 fn printing_into_a_closed_pipe_exits_quietly() {
@@ -24,7 +24,7 @@ fn printing_into_a_closed_pipe_exits_quietly() {
         .stdout(Stdio::from(writer))
         .stderr(Stdio::piped())
         .output()
-        .expect("run the texforge binary");
+        .expect("run the letria binary");
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert_eq!(
         output.status.code(),

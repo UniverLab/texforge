@@ -560,7 +560,7 @@ fn build_theme(palette: &Palette) -> Theme {
         .collect();
     Theme {
         name: Some(palette.name.to_string()),
-        author: Some("texforge".to_string()),
+        author: Some("letria".to_string()),
         settings: ThemeSettings {
             foreground: Some(palette.base.into()),
             // Not emitted anywhere: the frame paints the tint with `color`

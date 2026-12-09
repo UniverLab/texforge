@@ -43,6 +43,16 @@ pub(super) enum Stop {
     CapReached,
 }
 
+/// True when single-process mode is enabled via `LETRIA_SINGLE_PROCESS`
+/// (`"0"` disables it even if the legacy variable is set; any other value
+/// enables it) or the legacy `TEXFORGE_SINGLE_PROCESS` variable.
+fn single_process_enabled() -> bool {
+    if let Some(val) = std::env::var_os("LETRIA_SINGLE_PROCESS") {
+        return val != "0";
+    }
+    std::env::var_os("TEXFORGE_SINGLE_PROCESS").is_some()
+}
+
 /// Run each TeX pass in its own Tectonic process and return the final
 /// pass's output: its exit status, stdout and stderr are what the rest of
 /// `compile` parses, so early passes never leak warnings into the report.
@@ -54,7 +64,7 @@ pub(super) fn run_passes(
     entry: &str,
     epoch: Option<u64>,
 ) -> Result<Output> {
-    if std::env::var_os("TEXFORGE_SINGLE_PROCESS").is_some() {
+    if single_process_enabled() {
         return single_process(tectonic, root, entry, epoch);
     }
     let mut previous: Option<[u8; 32]> = None;
@@ -279,7 +289,11 @@ mod tests {
         let _env = crate::test_sync::ENV_LOCK
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let _guard = crate::test_sync::EnvGuard::capture(&["TEXFORGE_SINGLE_PROCESS"]);
+        let _guard = crate::test_sync::EnvGuard::capture(&[
+            "LETRIA_SINGLE_PROCESS",
+            "TEXFORGE_SINGLE_PROCESS",
+        ]);
+        std::env::remove_var("LETRIA_SINGLE_PROCESS");
         std::env::remove_var("TEXFORGE_SINGLE_PROCESS");
 
         let dir = tempfile::tempdir().unwrap();
@@ -331,7 +345,7 @@ mod tests {
         );
     }
 
-    /// With `TEXFORGE_SINGLE_PROCESS` set, `run_passes` skips the loop and
+    /// With `LETRIA_SINGLE_PROCESS` set, `run_passes` skips the loop and
     /// runs the old single call exactly once: one call means neither the
     /// cap warning nor the fallback warning could have been printed.
     /// Unix only: the double is a shell script.
@@ -343,8 +357,12 @@ mod tests {
         let _env = crate::test_sync::ENV_LOCK
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let _guard = crate::test_sync::EnvGuard::capture(&["TEXFORGE_SINGLE_PROCESS"]);
-        std::env::set_var("TEXFORGE_SINGLE_PROCESS", "1");
+        let _guard = crate::test_sync::EnvGuard::capture(&[
+            "LETRIA_SINGLE_PROCESS",
+            "TEXFORGE_SINGLE_PROCESS",
+        ]);
+        std::env::set_var("LETRIA_SINGLE_PROCESS", "1");
+        std::env::remove_var("TEXFORGE_SINGLE_PROCESS");
 
         let dir = tempfile::tempdir().unwrap();
         let count = dir.path().join("calls");
@@ -380,5 +398,29 @@ mod tests {
             !calls[0].contains("--reruns") && !calls[0].contains("--outfmt"),
             "no intermediate flags: {calls:?}"
         );
+    }
+
+    #[test]
+    fn single_process_env_precedence_letria_beats_texforge() {
+        let _env = crate::test_sync::ENV_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _guard = crate::test_sync::EnvGuard::capture(&[
+            "LETRIA_SINGLE_PROCESS",
+            "TEXFORGE_SINGLE_PROCESS",
+        ]);
+
+        std::env::remove_var("LETRIA_SINGLE_PROCESS");
+        std::env::remove_var("TEXFORGE_SINGLE_PROCESS");
+        assert!(!single_process_enabled());
+
+        std::env::set_var("TEXFORGE_SINGLE_PROCESS", "1");
+        assert!(single_process_enabled());
+
+        std::env::set_var("LETRIA_SINGLE_PROCESS", "0");
+        assert!(!single_process_enabled());
+
+        std::env::set_var("LETRIA_SINGLE_PROCESS", "1");
+        assert!(single_process_enabled());
     }
 }

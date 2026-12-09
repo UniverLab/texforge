@@ -2,7 +2,7 @@
 
 `assets/highlight/syntaxes.syntect` is a committed binary: a pre-dumped,
 curated syntect `SyntaxSet` covering the ~30 languages in
-`docs/listings.md`. texforge ships it via `include_bytes!` — no yaml/plist
+`docs/listings.md`. letria ships it via `include_bytes!` — no yaml/plist
 parsing and no network at build time or at runtime.
 
 Regenerate it only when the language manifest changes or the workspace
@@ -18,7 +18,7 @@ cargo run --release --manifest-path scripts/regen-syntaxes/Cargo.toml -- \
 ```
 
 Network happens ONLY in the `git clone` above, run by hand by a maintainer —
-never during `cargo build` of texforge and never at runtime.
+never during `cargo build` of letria and never at runtime.
 
 ## If the binary-size budget breaks
 

@@ -161,7 +161,7 @@ mod tests {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let home = TempDir::new().unwrap();
-        let dicts_dir = home.path().join(".texforge").join("dicts");
+        let dicts_dir = home.path().join(".letria").join("dicts");
         fs::create_dir_all(&dicts_dir).unwrap();
         fs::write(
             dicts_dir.join("english.txt"),
@@ -200,7 +200,7 @@ mod tests {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let home = TempDir::new().unwrap();
-        let dicts_dir = home.path().join(".texforge").join("dicts");
+        let dicts_dir = home.path().join(".letria").join("dicts");
         fs::create_dir_all(&dicts_dir).unwrap();
         fs::write(dicts_dir.join("english.txt"), "hello\nworld\n").unwrap();
 
@@ -247,7 +247,7 @@ mod tests {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let home = TempDir::new().unwrap();
-        let dicts_dir = home.path().join(".texforge").join("dicts");
+        let dicts_dir = home.path().join(".letria").join("dicts");
         fs::create_dir_all(&dicts_dir).unwrap();
         fs::write(dicts_dir.join("english.txt"), "begin\nend\nmiddlepoint\n").unwrap();
 

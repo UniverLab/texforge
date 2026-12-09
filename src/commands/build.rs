@@ -1,4 +1,4 @@
-//! `texforge build` command implementation.
+//! `letria build` command implementation.
 
 use std::collections::HashMap;
 use std::io::BufWriter;
@@ -101,7 +101,7 @@ fn resolve_by_lang(table: &HashMap<String, String>) -> Result<HashMap<String, Hi
 }
 
 /// Like [`resolve_highlight`], but also fills `fallback_language` from the
-/// global `~/.texforge/config.toml` `defaults.language` — the same source
+/// global `~/.letria/config.toml` `defaults.language` — the same source
 /// the spell checker uses.
 fn resolve_highlight_settings(project: &Project) -> Result<highlight::Settings> {
     let mut settings = resolve_highlight(project)?;
@@ -226,7 +226,7 @@ pub fn execute(
 ) -> Result<()> {
     if !Path::new("project.toml").exists() && Path::new("template.toml").exists() {
         anyhow::bail!(
-            "This folder is a template: `texforge build --values <file>` is needed \
+            "This folder is a template: `letria build --values <file>` is needed \
              to build a template folder"
         );
     }
@@ -620,7 +620,7 @@ mod tests {
 
     #[test]
     fn watch_event_for_tex_source_outside_build_dir_triggers_rebuild() {
-        let build_dir = Path::new("/tmp/texforge-build-xyz");
+        let build_dir = Path::new("/tmp/letria-build-xyz");
         assert!(is_relevant_watch_event(
             &[PathBuf::from("/proj/main.tex")],
             build_dir
@@ -629,7 +629,7 @@ mod tests {
 
     #[test]
     fn watch_event_for_aux_output_or_build_dir_path_is_ignored() {
-        let build_dir = PathBuf::from("/tmp/texforge-build-xyz");
+        let build_dir = PathBuf::from("/tmp/letria-build-xyz");
         assert!(!is_relevant_watch_event(
             &[PathBuf::from("/proj/main.aux")],
             &build_dir
@@ -1071,7 +1071,7 @@ mod tests {
                 highlight: None,
             },
         };
-        let build_dir = dir.path().join(".texforge-build");
+        let build_dir = dir.path().join(".letria-build");
         let opts = LivePreview {
             page: 1,
             out: Some(out.clone()),

@@ -1,8 +1,8 @@
 //! Engine-compatibility lint rules (TF7).
 //!
-//! texforge always compiles with Tectonic, which is a `XeTeX` engine. A generic
+//! letria always compiles with Tectonic, which is a `XeTeX` engine. A generic
 //! LaTeX linter cannot warn about constructs that behave badly specifically
-//! under `XeTeX`, because it does not know the engine; texforge does. These
+//! under `XeTeX`, because it does not know the engine; letria does. These
 //! rules flag the packages and commands that Tectonic ignores, and the ones
 //! that break the build outright.
 //!
@@ -10,7 +10,7 @@
 //! |---|---|---|
 //! | `inputenc` loaded | `\usepackage[utf8]{inputenc}` | [`Severity::Warning`] — ignored |
 //! | `epstopdf` loaded | `\usepackage{epstopdf}` | [`Severity::Warning`] — no EPS conversion |
-//! | `minted` loaded | `\usepackage{minted}` | [`Severity::Warning`] — needs `-shell-escape`, which texforge never enables; suggests the `code` environment |
+//! | `minted` loaded | `\usepackage{minted}` | [`Severity::Warning`] — needs `-shell-escape`, which letria never enables; suggests the `code` environment |
 //! | `\DisableLigatures` with microtype | `\usepackage{microtype}` + `\DisableLigatures` | [`Severity::Error`] — build fails |
 //! | `\setmainfont{Latin Modern Roman}` with fontspec | `\usepackage{fontspec}` + `\setmainfont{Latin Modern Roman}` | [`Severity::Error`] — build fails |
 //!
@@ -71,8 +71,8 @@ pub const ENGINE_RULES: &[EngineRule] = &[
         severity: Severity::Warning,
         triggers: &[TriggerKind::Package("minted")],
         message: "\\usepackage{minted} cannot work under Tectonic: minted shells out to Pygments \
-                  (via `-shell-escape`), which texforge never enables",
-        suggestion: "Use the texforge 'code' environment instead — native syntax highlighting \
+                  (via `-shell-escape`), which letria never enables",
+        suggestion: "Use the letria 'code' environment instead — native syntax highlighting \
                      with no external process (see docs/listings.md)",
     },
     EngineRule {

@@ -1,5 +1,5 @@
-# install.ps1 — download and install texforge on Windows
-# Usage: irm https://raw.githubusercontent.com/UniverLab/texforge/main/scripts/install.ps1 | iex
+﻿# install.ps1 — download and install letria on Windows
+# Usage: irm https://raw.githubusercontent.com/UniverLab/letria/main/scripts/install.ps1 | iex
 #
 # Options (set as env vars before running):
 #   $env:VERSION       = "0.1.0"         # pin a specific version
@@ -8,8 +8,8 @@
 
 $ErrorActionPreference = "Stop"
 
-$Repo       = "UniverLab/texforge"
-$Binary     = "texforge.exe"
+$Repo       = "UniverLab/letria"
+$Binary     = "letria.exe"
 $Target     = "x86_64-pc-windows-msvc"
 $InstallDir = if ($env:INSTALL_DIR) { $env:INSTALL_DIR } else { "$env:USERPROFILE\.local\bin" }
 
@@ -44,9 +44,9 @@ if ($env:VERSION) {
 }
 
 # --- download ---
-$Archive = "texforge-$Tag-$Target.zip"
+$Archive = "letria-$Tag-$Target.zip"
 $Url     = "https://github.com/$Repo/releases/download/$Tag/$Archive"
-$Tmp     = Join-Path $env:TEMP "texforge-install"
+$Tmp     = Join-Path $env:TEMP "letria-install"
 New-Item -ItemType Directory -Force -Path $Tmp | Out-Null
 
 Info "download" $Url
@@ -112,13 +112,13 @@ if ($SumsOk) {
 
 # --- extract ---
 Expand-Archive -Path "$Tmp\$Archive" -DestinationPath $Tmp -Force
-$extracted = Join-Path $Tmp "texforge.exe"
+$extracted = Join-Path $Tmp "letria.exe"
 if (-not (Test-Path $extracted)) { Fail "Binary not found in archive" }
 
 # --- install ---
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
-Copy-Item $extracted "$InstallDir\texforge.exe" -Force
-Info "installed" "$InstallDir\texforge.exe"
+Copy-Item $extracted "$InstallDir\letria.exe" -Force
+Info "installed" "$InstallDir\letria.exe"
 
 # --- ensure PATH ---
 $userPath = [Environment]::GetEnvironmentVariable("PATH", "User")
@@ -131,10 +131,10 @@ if ($userPath -notlike "*$InstallDir*") {
 # --- cleanup ---
 Remove-Item $Tmp -Recurse -Force
 
-# --- install the texforge agent skill (optional) ---
-# Teaches AI agents how to drive texforge. Skipped when npx is unavailable or
+# --- install the letria agent skill (optional) ---
+# Teaches AI agents how to drive letria. Skipped when npx is unavailable or
 # $env:SKIP_SKILL is set; a failure here never fails the binary install above.
-$Skill      = "texforge"
+$Skill      = "letria"
 $SkillsRepo = "https://github.com/UniverLab/skills"
 if ($env:SKIP_SKILL) {
     Info "skill" "skipped (SKIP_SKILL set)"
@@ -155,7 +155,7 @@ if ($env:SKIP_SKILL) {
 }
 
 # --- verify ---
-$ver = & "$InstallDir\texforge.exe" --version 2>$null
+$ver = & "$InstallDir\letria.exe" --version 2>$null
 Info "done" $ver
 Write-Host ""
-Info "ready" "Run 'texforge --help' to get started!"
+Info "ready" "Run 'letria --help' to get started!"

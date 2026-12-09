@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::process::Command;
 
-const BIN: &str = env!("CARGO_BIN_EXE_texforge");
+const BIN: &str = env!("CARGO_BIN_EXE_letria");
 const SNAPSHOT: &str = include_str!("cli_surface.txt");
 const REFERENCE: &str = include_str!("../docs/cli-reference.md");
 
@@ -32,10 +32,10 @@ fn walk_tree(prefix: &[String], set: &mut BTreeSet<String>) {
         .args(&args)
         .env("CI", "1")
         .output()
-        .expect("spawn texforge --help");
+        .expect("spawn letria --help");
     assert!(
         output.status.success(),
-        "`texforge {}` --help failed",
+        "`letria {}` --help failed",
         prefix.join(" ")
     );
     let help = String::from_utf8(output.stdout).expect("help output is UTF-8");
@@ -133,14 +133,14 @@ fn surface_is_frozen() {
     );
 }
 
-/// The reference split by its `### texforge <path>` headings: command path to
+/// The reference split by its `### letria <path>` headings: command path to
 /// section body. A section runs until the next `##`/`###` heading; `####`
 /// subsections stay inside their command's body.
 fn doc_sections() -> BTreeMap<String, String> {
     let mut sections = BTreeMap::new();
     let mut current: Option<(String, String)> = None;
     for line in REFERENCE.lines() {
-        if let Some(path) = line.strip_prefix("### texforge ") {
+        if let Some(path) = line.strip_prefix("### letria ") {
             if let Some((path, body)) = current.take() {
                 sections.insert(path, body);
             }
@@ -169,11 +169,11 @@ fn snapshot_is_documented() {
             Some("command") => {
                 let path = parts.collect::<Vec<&str>>().join(" ");
                 let body = sections.get(&path).unwrap_or_else(|| {
-                    panic!("docs/cli-reference.md has no `### texforge {path}` section")
+                    panic!("docs/cli-reference.md has no `### letria {path}` section")
                 });
                 assert!(
                     !body.trim().is_empty(),
-                    "docs/cli-reference.md's `### texforge {path}` section is empty"
+                    "docs/cli-reference.md's `### letria {path}` section is empty"
                 );
             }
             Some("flag") => {
@@ -182,13 +182,13 @@ fn snapshot_is_documented() {
                 let name = items.pop().expect("flag row names a flag");
                 let path = items.join(" ");
                 let body = sections.get(&path).unwrap_or_else(|| {
-                    panic!("docs/cli-reference.md has no `### texforge {path}` section")
+                    panic!("docs/cli-reference.md has no `### letria {path}` section")
                 });
                 let row_prefix = format!("| `{name}`");
                 assert!(
                     body.lines()
                         .any(|line| line.trim_start().starts_with(&row_prefix)),
-                    "docs/cli-reference.md's `texforge {path}` flag table never lists `{name}`"
+                    "docs/cli-reference.md's `letria {path}` flag table never lists `{name}`"
                 );
             }
             other => panic!("bad snapshot row: {other:?} in `{row}`"),
@@ -219,13 +219,13 @@ fn run_on_fixture(dir: &tempfile::TempDir, args: &[&str]) -> std::process::Outpu
         .current_dir(dir.path())
         .env("CI", "1")
         .output()
-        .expect("spawn texforge")
+        .expect("spawn letria")
 }
 
 fn json_stdout(output: &std::process::Output, args: &str) -> serde_json::Value {
     assert!(
         output.status.success(),
-        "`texforge {args}` failed: {}",
+        "`letria {args}` failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     let text = String::from_utf8(output.stdout.clone()).expect("stdout is UTF-8");
@@ -235,7 +235,7 @@ fn json_stdout(output: &std::process::Output, args: &str) -> serde_json::Value {
 /// The documented top-level field table for a command's `--json` output:
 /// field name to documented type.
 fn documented_json_fields(command: &str) -> BTreeMap<String, String> {
-    let heading = format!("#### `texforge {command} --json` fields");
+    let heading = format!("#### `letria {command} --json` fields");
     let mut lines = REFERENCE.lines();
     assert!(
         lines.by_ref().any(|line| line.trim() == heading),
@@ -273,7 +273,7 @@ fn documented_json_fields(command: &str) -> BTreeMap<String, String> {
     }
     assert!(
         !fields.is_empty(),
-        "docs/cli-reference.md documents no top-level fields for `texforge {command} --json`"
+        "docs/cli-reference.md documents no top-level fields for `letria {command} --json`"
     );
     fields
 }
@@ -302,7 +302,7 @@ fn assert_json_contract(value: &serde_json::Value, command: &str) {
     let expected: BTreeSet<&str> = documented.keys().map(String::as_str).collect();
     assert_eq!(
         actual, expected,
-        "`texforge {command} --json` top-level fields drifted from docs/cli-reference.md"
+        "`letria {command} --json` top-level fields drifted from docs/cli-reference.md"
     );
     for (field, ty) in &documented {
         let field_value = object

@@ -1,4 +1,4 @@
-//! `texforge template source` subcommands: add, list and remove the extra
+//! `letria template source` subcommands: add, list and remove the extra
 //! template registries stored as `[[template_sources]]` tables in the user
 //! config file (the official registry is always present and never stored).
 
@@ -56,12 +56,13 @@ fn check_source(repo: &str, git_ref: &str) -> Result<()> {
 /// Append one `[[template_sources]]` table as raw text, keeping every other
 /// byte of the file untouched. The `ref` line is written only when given.
 fn append_source(name: &str, repo: &str, git_ref: Option<&str>) -> Result<()> {
-    let path = crate::config::config_file_path()?;
-    let mut text = match std::fs::read_to_string(&path) {
+    let read_path = crate::config::read_config_file_path()?;
+    let write_path = crate::config::config_file_path()?;
+    let mut text = match std::fs::read_to_string(&read_path) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
         Err(e) => {
             return Err(e)
-                .with_context(|| format!("Failed to read config file: {}", path.display()));
+                .with_context(|| format!("Failed to read config file: {}", read_path.display()));
         }
         Ok(text) => text,
     };
@@ -74,11 +75,11 @@ fn append_source(name: &str, repo: &str, git_ref: Option<&str>) -> Result<()> {
     if let Some(git_ref) = git_ref {
         text.push_str(&format!("ref = \"{}\"\n", escape(git_ref)));
     }
-    if let Some(parent) = path.parent() {
+    if let Some(parent) = write_path.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    std::fs::write(&path, text)
-        .with_context(|| format!("Failed to write config file: {}", path.display()))?;
+    std::fs::write(&write_path, text)
+        .with_context(|| format!("Failed to write config file: {}", write_path.display()))?;
     Ok(())
 }
 
@@ -104,7 +105,7 @@ pub fn add(name: &str, repo_or_url: &str, git_ref: Option<&str>, no_check: bool)
         if source.name == name {
             anyhow::bail!(
                 "Source '{name}' already exists; \
-                 run 'texforge template source remove {name}' first"
+                 run 'letria template source remove {name}' first"
             );
         }
     }
@@ -269,22 +270,26 @@ pub fn remove(name: &str) -> Result<()> {
     if name == OFFICIAL_NAME {
         anyhow::bail!("Source '{OFFICIAL_NAME}' is the default registry and cannot be removed");
     }
-    let path = crate::config::config_file_path()?;
-    let text = match std::fs::read_to_string(&path) {
+    let read_path = crate::config::read_config_file_path()?;
+    let write_path = crate::config::config_file_path()?;
+    let text = match std::fs::read_to_string(&read_path) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             anyhow::bail!("Unknown source '{name}'");
         }
         Err(e) => {
             return Err(e)
-                .with_context(|| format!("Failed to read config file: {}", path.display()));
+                .with_context(|| format!("Failed to read config file: {}", read_path.display()));
         }
         Ok(text) => text,
     };
     let Some(updated) = delete_block(&text, name) else {
         anyhow::bail!("Unknown source '{name}'");
     };
-    std::fs::write(&path, updated)
-        .with_context(|| format!("Failed to write config file: {}", path.display()))?;
+    if let Some(parent) = write_path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    std::fs::write(&write_path, updated)
+        .with_context(|| format!("Failed to write config file: {}", write_path.display()))?;
     println!("  ◇ Source '{name}' removed (installed templates were left untouched)");
     Ok(())
 }
@@ -501,6 +506,24 @@ mod tests {
             assert_eq!(entries[1]["ref"], "main");
             assert_eq!(entries[1]["official"], false);
             assert_eq!(entries[2]["ref"], "v2");
+        });
+    }
+
+    #[test]
+    fn add_seeds_legacy_config_into_letria_config() {
+        with_temp_home(|home| {
+            let legacy = home.join("texforge");
+            std::fs::create_dir_all(&legacy).unwrap();
+            std::fs::write(
+                legacy.join("config.toml"),
+                "[user]\nname = \"Ada\"\n\n[[template_sources]]\nname = \"old\"\nrepo = \"old/tpls\"\n",
+            )
+            .unwrap();
+            add("acme", "acme/templates", None, true).unwrap();
+            let written = std::fs::read_to_string(home.join("letria/config.toml")).unwrap();
+            assert!(written.contains("name = \"Ada\""), "{written}");
+            assert!(written.contains("name = \"old\""), "{written}");
+            assert!(written.contains("name = \"acme\""), "{written}");
         });
     }
 }

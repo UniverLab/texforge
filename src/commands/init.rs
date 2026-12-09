@@ -1,4 +1,4 @@
-//! `texforge init` command implementation — interactive wizard.
+//! `letria init` command implementation — interactive wizard.
 
 use std::path::Path;
 
@@ -61,7 +61,7 @@ fn migrate(root: &Path) -> Result<()> {
     if let Some(b) = &bib {
         println!("  ◇ bibliography: {b}");
     }
-    println!("\n  Run: texforge build\n");
+    println!("\n  Run: letria build\n");
     Ok(())
 }
 
@@ -148,20 +148,20 @@ fn find_file_by(
 
 /// Passive release notice: read-only, at most once a day, and silent when
 /// the network is unavailable. It never downloads on its own — the update
-/// path that owns downloading is `texforge update`.
+/// path that owns downloading is `letria update`.
 fn check_for_updates() -> Result<()> {
     if !update::should_check() {
         return Ok(());
     }
     // Stamp the attempt even when the lookup fails, so a disconnected
-    // machine does not retry on every `texforge init`.
+    // machine does not retry on every `letria init`.
     update::record_check();
 
     let Some(latest) = update::fetch_latest_stable_silent() else {
         return Ok(());
     };
     let local = update::get_local_version()?;
-    println!("\n  ℹ A new version of texforge is available: {local} → {latest}");
+    println!("\n  ℹ A new version of letria is available: {local} → {latest}");
 
     let choice = Confirm::new("  Update now?")
         .with_default(false)
@@ -172,18 +172,18 @@ fn check_for_updates() -> Result<()> {
         return Ok(());
     }
 
-    println!("\n  ⬇ Downloading texforge {latest}...");
+    println!("\n  ⬇ Downloading letria {latest}...");
     match update::install_after_confirm(&latest) {
         Ok(true) => {
-            println!("  ✓ Update complete! Please restart texforge.\n");
+            println!("  ✓ Update complete! Please restart letria.\n");
             std::process::exit(0);
         }
         // Cargo-managed install: `install_after_confirm` already printed
-        // the `cargo install --force texforge` guidance.
+        // the `cargo install --force letria` guidance.
         Ok(false) => {}
         Err(error) => {
             eprintln!("  ✗ Update failed: {}", error);
-            println!("  Manual update: https://github.com/UniverLab/texforge/releases\n");
+            println!("  Manual update: https://github.com/UniverLab/letria/releases\n");
         }
     }
 

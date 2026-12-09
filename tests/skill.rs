@@ -1,4 +1,4 @@
-//! End-to-end tests for `texforge skill`: the embedded text, its reference
+//! End-to-end tests for `letria skill`: the embedded text, its reference
 //! files, and the guarantee that every command and flag the skill documents
 //! really exists in the clap command tree.
 
@@ -6,21 +6,21 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::process::{Command, Output};
 
-const BIN: &str = env!("CARGO_BIN_EXE_texforge");
+const BIN: &str = env!("CARGO_BIN_EXE_letria");
 const SKILL: &str = include_str!("../skill/SKILL.md");
 
 fn run(args: &[&str]) -> Output {
     Command::new(BIN)
         .args(args)
         .output()
-        .expect("spawn the texforge binary")
+        .expect("spawn the letria binary")
 }
 
 fn stdout_of(args: &[&str]) -> String {
     let output = run(args);
     assert!(
         output.status.success(),
-        "`texforge {}` failed with {:?}: {}",
+        "`letria {}` failed with {:?}: {}",
         args.join(" "),
         output.status.code(),
         String::from_utf8_lossy(&output.stderr)
@@ -37,7 +37,7 @@ fn skill_prints_the_frontmatter_first_and_exits_zero() {
     );
     let mut lines = text.lines();
     assert_eq!(lines.next(), Some("---"));
-    assert_eq!(lines.next(), Some("name: texforge"));
+    assert_eq!(lines.next(), Some("name: letria"));
     assert!(
         text.contains("\ndescription:"),
         "the frontmatter must declare a description"
@@ -51,7 +51,7 @@ fn skill_prints_the_frontmatter_first_and_exits_zero() {
         + 1;
     let version_line = text
         .lines()
-        .position(|line| line.starts_with("This skill was printed by texforge v"))
+        .position(|line| line.starts_with("This skill was printed by letria v"))
         .expect("the version line must be present");
     let heading = text
         .lines()
@@ -66,7 +66,7 @@ fn skill_prints_the_frontmatter_first_and_exits_zero() {
         "the version line must sit near the top of the body"
     );
     let expected = format!(
-        "This skill was printed by texforge v{}",
+        "This skill was printed by letria v{}",
         env!("CARGO_PKG_VERSION")
     );
     assert!(
@@ -110,11 +110,11 @@ fn references_prints_every_reference_file_after_the_skill() {
     let references = reference_files();
     let text = stdout_of(&["skill", "--references"]);
     assert!(
-        text.starts_with("---\nname: texforge\n"),
+        text.starts_with("---\nname: letria\n"),
         "--references must still lead with the frontmatter"
     );
     assert!(
-        text.contains("# texforge CLI"),
+        text.contains("# letria CLI"),
         "--references must include the skill text before the files"
     );
 
@@ -160,11 +160,11 @@ fn skill_contains_contributing_back() {
         "the skill must have a `## Contributing back` section"
     );
     for phrase in [
-        "UniverLab/texforge",
-        "UniverLab/texforge-templates",
+        "UniverLab/letria",
+        "UniverLab/letria-templates",
         "{{name}}",
-        "texforge template add",
-        "texforge template source add",
+        "letria template add",
+        "letria template source add",
         "ghscaff",
     ] {
         assert!(
@@ -173,7 +173,7 @@ fn skill_contains_contributing_back() {
         );
     }
     assert!(
-        text.starts_with("---\nname: texforge\n"),
+        text.starts_with("---\nname: letria\n"),
         "the frontmatter must stay unchanged"
     );
 }
@@ -213,7 +213,7 @@ fn every_command_and_flag_documented_in_the_skill_exists() {
         let path = resolve(&tree, &tokens);
         assert!(
             !path.is_empty(),
-            "SKILL.md documents `texforge {}` but `{}` is not a command in the clap tree",
+            "SKILL.md documents `letria {}` but `{}` is not a command in the clap tree",
             tokens.join(" "),
             tokens[0]
         );
@@ -222,7 +222,7 @@ fn every_command_and_flag_documented_in_the_skill_exists() {
             if let Some(flag) = long_flag(token) {
                 assert!(
                     tree.flags.contains(&flag),
-                    "SKILL.md documents flag `{flag}` (`texforge {}`) that the CLI does not have",
+                    "SKILL.md documents flag `{flag}` (`letria {}`) that the CLI does not have",
                     tokens.join(" ")
                 );
             }
@@ -240,10 +240,10 @@ fn walk_tree(prefix: &[String], tree: &mut CommandTree) {
     let output = Command::new(BIN)
         .args(&args)
         .output()
-        .expect("spawn texforge --help");
+        .expect("spawn letria --help");
     assert!(
         output.status.success(),
-        "`texforge {}--help` failed",
+        "`letria {}--help` failed",
         label(prefix)
     );
     let help = String::from_utf8(output.stdout).expect("help output is UTF-8");
@@ -318,8 +318,8 @@ fn long_flag(token: &str) -> Option<String> {
     Some(format!("--{}", &rest[..end]))
 }
 
-/// Every `texforge ...` invocation written in an inline code span or a fenced
-/// code block, as its tokens after `texforge`.
+/// Every `letria ...` invocation written in an inline code span or a fenced
+/// code block, as its tokens after `letria`.
 fn documented_invocations(skill: &str) -> Vec<Vec<String>> {
     let mut found = Vec::new();
     let mut in_fence = false;
@@ -360,7 +360,7 @@ fn invocation_tokens(text: &str) -> Option<Vec<String>> {
     let text = text.trim();
     let text = text.strip_prefix("$ ").unwrap_or(text);
     let mut tokens = text.split_whitespace();
-    if tokens.next() != Some("texforge") {
+    if tokens.next() != Some("letria") {
         return None;
     }
     let rest: Vec<String> = tokens.map(str::to_string).collect();
@@ -371,8 +371,8 @@ fn invocation_tokens(text: &str) -> Option<Vec<String>> {
 }
 
 /// Greedily descend the documented tokens through the command tree. Arguments
-/// stop the descent, so `texforge config name` resolves to `config` and
-/// `texforge template add <name>` to `template add`.
+/// stop the descent, so `letria config name` resolves to `config` and
+/// `letria template add <name>` to `template add`.
 fn resolve(tree: &CommandTree, tokens: &[String]) -> Vec<String> {
     let mut path: Vec<String> = Vec::new();
     for token in tokens {

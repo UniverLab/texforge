@@ -9,14 +9,35 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 
 /// Project-local whitelist filenames to check, in order. Also the order
-/// `texforge spell add` picks a target file in: the first that already
+/// `letria spell add` picks a target file in: the first that already
 /// exists wins (decision 4).
-pub const PROJECT_WHITELIST_FILES: &[&str] = &["spell-whitelist.txt", ".texforge/spell-words"];
+pub const PROJECT_WHITELIST_FILES: &[&str] = &[
+    "spell-whitelist.txt",
+    ".letria/spell-words",
+    ".texforge/spell-words",
+];
 
-/// The personal dictionary shared by every project: `~/.texforge/spell-words`.
+/// Returns the first existing path among `~/.letria/<leaf>` and
+/// `~/.texforge/<leaf>`, defaulting to `~/.letria/<leaf>` when neither exists.
+fn home_dot_path(leaf: &str) -> Option<PathBuf> {
+    dirs::home_dir().map(|h| {
+        let primary = h.join(".letria").join(leaf);
+        if primary.exists() {
+            return primary;
+        }
+        let legacy = h.join(".texforge").join(leaf);
+        if legacy.exists() {
+            return legacy;
+        }
+        primary
+    })
+}
+
+/// The personal dictionary shared by every project: `~/.letria/spell-words`
+/// (falling back to `~/.texforge/spell-words` when absent).
 /// `None` when the home directory cannot be determined.
 pub fn global_whitelist_path() -> Option<PathBuf> {
-    dirs::home_dir().map(|h| h.join(".texforge").join("spell-words"))
+    home_dot_path("spell-words")
 }
 
 /// Parse one whitelist file's contents into a lowercase word set. Blank
@@ -34,21 +55,27 @@ pub fn parse_whitelist_words(content: &str) -> HashSet<String> {
     set
 }
 
-/// Managed dictionary directory under the user's home (`~/.texforge/dicts`).
-fn dictionaries_dir() -> Option<PathBuf> {
+/// Managed dictionary directory under the user's home (`~/.letria/dicts`)
+/// where new downloads are stored and where lookups check first.
+fn primary_dictionaries_dir() -> Option<PathBuf> {
+    dirs::home_dir().map(|h| h.join(".letria").join("dicts"))
+}
+
+/// Legacy managed dictionary directory (`~/.texforge/dicts`), read as a fallback.
+fn legacy_dictionaries_dir() -> Option<PathBuf> {
     dirs::home_dir().map(|h| h.join(".texforge").join("dicts"))
 }
 
 pub(super) fn dictionary_path_for(lang: &str) -> Option<PathBuf> {
-    dictionaries_dir().map(|d| d.join(format!("{}.txt", lang)))
+    primary_dictionaries_dir().map(|d| d.join(format!("{}.txt", lang)))
 }
 
 pub(super) fn dictionary_dic_path_for(lang: &str) -> Option<PathBuf> {
-    dictionaries_dir().map(|d| d.join(format!("{}.dic", lang)))
+    primary_dictionaries_dir().map(|d| d.join(format!("{}.dic", lang)))
 }
 
 fn dictionary_aff_path_for(lang: &str) -> Option<PathBuf> {
-    dictionaries_dir().map(|d| d.join(format!("{}.aff", lang)))
+    primary_dictionaries_dir().map(|d| d.join(format!("{}.aff", lang)))
 }
 
 /// Where a language's dictionary source lives remotely: a single wordlist
@@ -115,26 +142,38 @@ fn is_test_harness() -> bool {
         || std::env::var("CI").is_ok()
 }
 
+fn find_cached_dictionary_in(dir: &Path, lang: &str) -> Option<DictionaryLocation> {
+    let dic_path = dir.join(format!("{lang}.dic"));
+    let aff_path = dir.join(format!("{lang}.aff"));
+    if let Some((dic, aff)) = hunspell_pair_present(Some(&dic_path), Some(&aff_path)) {
+        return Some(DictionaryLocation::Hunspell { dic, aff });
+    }
+    let txt_path = dir.join(format!("{lang}.txt"));
+    if txt_path.exists() {
+        return Some(DictionaryLocation::Wordlist(txt_path));
+    }
+    None
+}
+
 /// Ensure a dictionary for `lang` is present, downloading and caching it on
 /// first use. Returns its on-disk location on success.
 pub(super) fn ensure_dictionary(lang: &str) -> Result<DictionaryLocation> {
-    let dic_path = dictionary_dic_path_for(lang);
-    let aff_path = dictionary_aff_path_for(lang);
-    let txt_path = dictionary_path_for(lang);
-
-    // The Hunspell pair wins when both backends are already present on disk
-    // for this language — it is the better checker.
-    if let Some((dic, aff)) = hunspell_pair_present(dic_path.as_ref(), aff_path.as_ref()) {
-        return Ok(DictionaryLocation::Hunspell { dic, aff });
+    let primary_dir = primary_dictionaries_dir();
+    if let Some(dir) = primary_dir.as_deref() {
+        if let Some(loc) = find_cached_dictionary_in(dir, lang) {
+            return Ok(loc);
+        }
     }
-
-    if let Some(txt) = txt_path.as_ref() {
-        if txt.exists() {
-            return Ok(DictionaryLocation::Wordlist(txt.clone()));
+    if let Some(dir) = legacy_dictionaries_dir().as_deref() {
+        if let Some(loc) = find_cached_dictionary_in(dir, lang) {
+            return Ok(loc);
         }
     }
 
-    let dicts_dir = dictionaries_dir().ok_or_else(|| {
+    let dic_path = dictionary_dic_path_for(lang);
+    let aff_path = dictionary_aff_path_for(lang);
+    let txt_path = dictionary_path_for(lang);
+    let dicts_dir = primary_dir.ok_or_else(|| {
         anyhow::anyhow!("Could not determine home directory for dictionary cache")
     })?;
 
@@ -407,8 +446,8 @@ pub(super) fn load_dictionary(loc: &DictionaryLocation) -> Result<WordDictionary
     }
 }
 
-/// A dictionary found under the managed `~/.texforge/dicts` directory,
-/// naming which backend it is so callers (e.g. `texforge doctor`) can report
+/// A dictionary found under the managed `~/.letria/dicts` directory,
+/// naming which backend it is so callers (e.g. `letria doctor`) can report
 /// on it without assuming a single-file wordlist.
 pub enum InstalledDictionary {
     Wordlist {
@@ -434,7 +473,7 @@ impl InstalledDictionary {
 /// List installed dictionaries, sorted by language.
 ///
 /// Reports only what is actually present under `dir` — verified state, not
-/// the set of languages texforge merely knows how to fetch remotely. A lone
+/// the set of languages letria merely knows how to fetch remotely. A lone
 /// `.dic` with no matching `.aff` is not usable and is not reported.
 fn installed_dictionaries_in(dir: &Path) -> Vec<InstalledDictionary> {
     let Ok(entries) = fs::read_dir(dir) else {
@@ -479,12 +518,22 @@ fn installed_dictionaries_in(dir: &Path) -> Vec<InstalledDictionary> {
     dicts
 }
 
-/// List dictionaries installed under the managed `~/.texforge/dicts` directory.
+/// List dictionaries installed under `~/.letria/dicts`, falling back to
+/// non-shadowed entries under legacy `~/.texforge/dicts`.
 pub fn installed_dictionaries() -> Vec<InstalledDictionary> {
-    match dictionaries_dir() {
+    let mut dicts = match primary_dictionaries_dir() {
         Some(dir) => installed_dictionaries_in(&dir),
         None => Vec::new(),
+    };
+    if let Some(legacy_dir) = legacy_dictionaries_dir() {
+        for entry in installed_dictionaries_in(&legacy_dir) {
+            if !dicts.iter().any(|existing| existing.lang() == entry.lang()) {
+                dicts.push(entry);
+            }
+        }
     }
+    dicts.sort_by(|a, b| a.lang().cmp(b.lang()));
+    dicts
 }
 
 /// Words accepted for this project: the union of whichever
@@ -546,7 +595,7 @@ mod tests {
     }
 
     /// A Hunspell pair (both `.dic` and `.aff` present) is reported as an
-    /// installed dictionary in its own right (requirement 8) — `texforge
+    /// installed dictionary in its own right (requirement 8) — `letria
     /// doctor` must not go blind to a language once its Hunspell pair lands.
     #[test]
     fn installed_dictionaries_in_reports_hunspell_pair() {
@@ -774,7 +823,7 @@ mod tests {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let home = TempDir::new().unwrap();
-        let dicts_dir = home.path().join(".texforge").join("dicts");
+        let dicts_dir = home.path().join(".letria").join("dicts");
         fs::create_dir_all(&dicts_dir).unwrap();
         fs::write(dicts_dir.join("spanish.txt"), "hola\n").unwrap();
         let (fixture_dic, fixture_aff) = hunspell_fixture_paths();
@@ -807,7 +856,7 @@ mod tests {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let home = TempDir::new().unwrap();
-        let dicts_dir = home.path().join(".texforge").join("dicts");
+        let dicts_dir = home.path().join(".letria").join("dicts");
         fs::create_dir_all(&dicts_dir).unwrap();
         let (fixture_dic, _fixture_aff) = hunspell_fixture_paths();
         fs::copy(&fixture_dic, dicts_dir.join("spanish.dic")).unwrap();
@@ -838,10 +887,9 @@ mod tests {
 
     // --- TE13: global personal dictionary unions with the project whitelist ---
 
-    /// `global_whitelist_path` must be `~/.texforge/spell-words` — the exact
-    /// path a user already tried before this feature existed (decision 2).
+    /// `global_whitelist_path` defaults to `~/.letria/spell-words`.
     #[test]
-    fn global_whitelist_path_is_home_texforge_spell_words() {
+    fn global_whitelist_path_is_home_letria_spell_words() {
         let _lock = ENV_LOCK
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -856,7 +904,78 @@ mod tests {
             None => std::env::remove_var("HOME"),
         }
 
-        assert_eq!(path, home.path().join(".texforge").join("spell-words"));
+        assert_eq!(path, home.path().join(".letria").join("spell-words"));
+    }
+
+    #[test]
+    fn global_whitelist_and_dicts_fall_back_to_texforge_and_letria_wins() {
+        let _lock = ENV_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let home = TempDir::new().unwrap();
+        let orig_home = std::env::var("HOME").ok();
+        std::env::set_var("HOME", home.path());
+
+        let legacy_dir = home.path().join(".texforge");
+        fs::create_dir_all(legacy_dir.join("dicts")).unwrap();
+        fs::write(legacy_dir.join("spell-words"), "legacyword\n").unwrap();
+        fs::write(legacy_dir.join("dicts").join("english.txt"), "hello\n").unwrap();
+
+        let fallback_wl = global_whitelist_path().unwrap();
+        let fallback_dict = match ensure_dictionary("english").unwrap() {
+            DictionaryLocation::Wordlist(p) => p,
+            DictionaryLocation::Hunspell { .. } => panic!("expected wordlist"),
+        };
+        let fallback_listed = installed_dictionaries();
+
+        let letria_dir = home.path().join(".letria");
+        fs::create_dir_all(letria_dir.join("dicts")).unwrap();
+        fs::write(letria_dir.join("spell-words"), "letriaword\n").unwrap();
+        fs::write(letria_dir.join("dicts").join("spanish.dic"), "1\nhola\n").unwrap();
+        fs::write(letria_dir.join("dicts").join("spanish.aff"), "SET UTF-8\n").unwrap();
+
+        // Legacy english dictionary stays visible alongside Letria spanish.
+        let mixed_english = match ensure_dictionary("english").unwrap() {
+            DictionaryLocation::Wordlist(p) => p,
+            DictionaryLocation::Hunspell { .. } => panic!("expected wordlist"),
+        };
+        let mixed_listed = installed_dictionaries();
+
+        // Creating the Letria english dictionary overrides the legacy copy.
+        fs::write(letria_dir.join("dicts").join("english.txt"), "hello\n").unwrap();
+        let primary_wl = global_whitelist_path().unwrap();
+        let primary_dict = match ensure_dictionary("english").unwrap() {
+            DictionaryLocation::Wordlist(p) => p,
+            DictionaryLocation::Hunspell { .. } => panic!("expected wordlist"),
+        };
+        let primary_listed = installed_dictionaries();
+
+        match orig_home {
+            Some(v) => std::env::set_var("HOME", v),
+            None => std::env::remove_var("HOME"),
+        }
+
+        assert_eq!(fallback_wl, legacy_dir.join("spell-words"));
+        assert_eq!(fallback_dict, legacy_dir.join("dicts").join("english.txt"));
+        assert_eq!(fallback_listed.len(), 1);
+        assert_eq!(mixed_english, legacy_dir.join("dicts").join("english.txt"));
+        assert_eq!(
+            mixed_listed
+                .iter()
+                .map(InstalledDictionary::lang)
+                .collect::<Vec<_>>(),
+            vec!["english", "spanish"]
+        );
+        assert_eq!(primary_wl, letria_dir.join("spell-words"));
+        assert_eq!(primary_dict, letria_dir.join("dicts").join("english.txt"));
+        assert_eq!(primary_listed.len(), 2);
+        match &primary_listed[0] {
+            InstalledDictionary::Wordlist { lang, path } => {
+                assert_eq!(lang, "english");
+                assert_eq!(path, &letria_dir.join("dicts").join("english.txt"));
+            }
+            InstalledDictionary::Hunspell { .. } => panic!("expected wordlist"),
+        }
     }
 
     #[test]
@@ -877,20 +996,16 @@ mod tests {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let home = TempDir::new().unwrap();
-        fs::create_dir_all(home.path().join(".texforge").join("dicts")).unwrap();
+        fs::create_dir_all(home.path().join(".letria").join("dicts")).unwrap();
         fs::write(
             home.path()
-                .join(".texforge")
+                .join(".letria")
                 .join("dicts")
                 .join("english.txt"),
             "hello\nworld\n",
         )
         .unwrap();
-        fs::write(
-            home.path().join(".texforge").join("spell-words"),
-            "docker\n",
-        )
-        .unwrap();
+        fs::write(home.path().join(".letria").join("spell-words"), "docker\n").unwrap();
 
         let orig_home = std::env::var("HOME").ok();
         std::env::set_var("HOME", home.path());
@@ -923,16 +1038,16 @@ mod tests {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let home = TempDir::new().unwrap();
-        fs::create_dir_all(home.path().join(".texforge").join("dicts")).unwrap();
+        fs::create_dir_all(home.path().join(".letria").join("dicts")).unwrap();
         fs::write(
             home.path()
-                .join(".texforge")
+                .join(".letria")
                 .join("dicts")
                 .join("english.txt"),
             "hello\nworld\n",
         )
         .unwrap();
-        // Deliberately do NOT create ~/.texforge/spell-words.
+        // Deliberately do NOT create ~/.letria/spell-words.
 
         let orig_home = std::env::var("HOME").ok();
         std::env::set_var("HOME", home.path());
@@ -967,16 +1082,16 @@ mod tests {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let home = TempDir::new().unwrap();
-        fs::create_dir_all(home.path().join(".texforge").join("dicts")).unwrap();
+        fs::create_dir_all(home.path().join(".letria").join("dicts")).unwrap();
         fs::write(
             home.path()
-                .join(".texforge")
+                .join(".letria")
                 .join("dicts")
                 .join("english.txt"),
             "hello\nworld\n",
         )
         .unwrap();
-        fs::write(home.path().join(".texforge").join("spell-words"), "acme\n").unwrap();
+        fs::write(home.path().join(".letria").join("spell-words"), "acme\n").unwrap();
 
         let orig_home = std::env::var("HOME").ok();
         std::env::set_var("HOME", home.path());
@@ -1145,7 +1260,7 @@ mod tests {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let home = TempDir::new().unwrap();
-        let dicts = home.path().join(".texforge").join("dicts");
+        let dicts = home.path().join(".letria").join("dicts");
         fs::create_dir_all(&dicts).unwrap();
         fs::write(dicts.join("english.txt"), "hello\n").unwrap();
 

@@ -117,7 +117,7 @@ mod tests {
     }
 
     fn installed_dir(home: &Path, id: &str) -> std::path::PathBuf {
-        home.join(".texforge").join("templates").join(id)
+        home.join(".letria").join("templates").join(id)
     }
 
     #[test]
@@ -191,7 +191,7 @@ mod tests {
             write_fixture(&src, "../evil");
             let err = install_from_dir(&src, false).unwrap_err().to_string();
             assert!(err.contains("is not a plain name"), "{err}");
-            assert!(!home.join(".texforge/templates/evil").exists());
+            assert!(!home.join(".letria/templates/evil").exists());
         });
     }
 

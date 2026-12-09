@@ -1,4 +1,4 @@
-//! `texforge pdf` — text extraction, info, page breaks, and fidelity check.
+//! `letria pdf` — text extraction, info, page breaks, and fidelity check.
 
 use std::path::{Path, PathBuf};
 
@@ -10,7 +10,7 @@ use crate::linter::Severity;
 use crate::pdftext::{self, PdfInfo};
 use crate::utils::sanitize_filename;
 
-/// Subcommands of `texforge pdf`.
+/// Subcommands of `letria pdf`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PdfAction {
     /// Print extracted text (`--raw` keeps ligature codepoints).
@@ -23,7 +23,7 @@ pub enum PdfAction {
     Check,
 }
 
-/// Dispatch a `texforge pdf` action for the project in the current directory.
+/// Dispatch a `letria pdf` action for the project in the current directory.
 pub fn execute(action: PdfAction) -> Result<()> {
     let project = Project::load()?;
     execute_for_project(&project, action)
@@ -33,7 +33,7 @@ fn execute_for_project(project: &Project, action: PdfAction) -> Result<()> {
     let pdf_path = compiled_pdf_path(project);
     if !pdf_path.exists() {
         bail!(
-            "No compiled PDF at {} — run `texforge build` first",
+            "No compiled PDF at {} — run `letria build` first",
             pdf_path.display()
         );
     }
@@ -393,6 +393,6 @@ entry = "main.tex"
             },
         };
         let err = execute_for_project(&project, PdfAction::Info).unwrap_err();
-        assert!(err.to_string().contains("texforge build"));
+        assert!(err.to_string().contains("letria build"));
     }
 }

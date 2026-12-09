@@ -1,12 +1,12 @@
 ---
 title: Linting & Formatting
-description: Static analysis with texforge check and canonical style with texforge fmt.
+description: Static analysis with letria check and canonical style with letria fmt.
 order: 9
 ---
 
 # Linting & Formatting
 
-## Linter — `texforge check`
+## Linter — `letria check`
 
 Runs static analysis without compiling, including spell-check:
 
@@ -46,31 +46,31 @@ Language is detected from the document:
 
 - `\usepackage[spanish]{babel}` — uses Spanish Hunspell dictionary
 - `\usepackage[polyglossia]{...}` — language extracted from polyglossia declaration
-- No declaration — falls back to `texforge config language` (default: `english`)
+- No declaration — falls back to `letria config language` (default: `english`)
 
 Only prose is checked. The bodies of diagram environments (`mermaid`, `d2`,
 `graphviz`) are treated as diagram source, not prose, so they are not
 spell-checked.
 
-Dictionaries download automatically into `~/.texforge/dicts/` on first use.
+Dictionaries download automatically into `~/.letria/dicts/` on first use.
 
-Manage custom words with `texforge spell`:
+Manage custom words with `letria spell`:
 
 ```bash
 # Add to global dictionary (all projects)
-texforge spell add "LaTeX" "UUID"
+letria spell add "LaTeX" "UUID"
 
 # Add to current project only
-texforge spell add "ProjectCodename" --local
+letria spell add "ProjectCodename" --local
 
 # List and remove
-texforge spell list [--local]
-texforge spell remove "LaTeX" [--local]
+letria spell list [--local]
+letria spell remove "LaTeX" [--local]
 ```
 
 Both scopes are unioned at check time — project-local and global words are both respected.
 
-## Formatter — `texforge fmt`
+## Formatter — `letria fmt`
 
 Applies opinionated formatting inspired by `rustfmt`:
 
@@ -85,8 +85,8 @@ Applies opinionated formatting inspired by `rustfmt`:
 One canonical output regardless of input style — git diffs stay clean.
 
 ```bash
-texforge fmt           # format in place
-texforge fmt --check   # check without modifying (CI-friendly)
+letria fmt           # format in place
+letria fmt --check   # check without modifying (CI-friendly)
 ```
 
 `fmt --check` exits non-zero when files would change, which makes it easy

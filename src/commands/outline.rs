@@ -1,4 +1,4 @@
-//! `texforge outline` command implementation.
+//! `letria outline` command implementation.
 //!
 //! Prints the document's section tree, or emits it as JSON for agents that
 //! want the skeleton of a large document without reading the source.
