@@ -102,10 +102,11 @@ rm -rf ~/.letria/           # tectonic engine + cached templates
 
 ## Skill
 
-If you want Copilot to understand letria and help with common LaTeX tasks, install the [letria Skill](https://skills.sh/jheisonmb/skills/letria):
+The agent skill ships inside the binary, so it always matches the installed version. Tell your agent to run:
 
 ```bash
-npx skills add https://github.com/jheisonmb/skills --skill letria
+letria skill               # the skill
+letria skill --references  # plus the bundled references
 ```
 
 ## Quick Start
