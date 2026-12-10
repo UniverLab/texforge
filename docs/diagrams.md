@@ -6,10 +6,10 @@ order: 5
 
 # Diagrams
 
-`texforge build` intercepts embedded diagram environments before
+`letria build` intercepts embedded diagram environments before
 compilation and replaces them with rendered figures. Your original `.tex`
 files are never modified — rendering happens in the `build/` copies.
-If your preamble doesn't load them already, texforge adds `graphicx`
+If your preamble doesn't load them already, letria adds `graphicx`
 (and `float` for `pos=H`) to the build copy whenever a document uses
 diagrams.
 
@@ -18,7 +18,7 @@ required.
 
 Diagrams are embedded as vector PDF, so they stay sharp at any zoom level
 and their label text remains selectable and searchable in the final PDF.
-If a diagram's SVG can't be converted to PDF, texforge falls back to a
+If a diagram's SVG can't be converted to PDF, letria falls back to a
 rasterized PNG for that one diagram, prints a warning naming it, and the
 build still succeeds.
 
@@ -78,7 +78,7 @@ digraph G {
 ## Accents and special characters
 
 Mermaid, D2 and Graphviz do not read LaTeX, but the block sits in a `.tex`
-file, so the usual LaTeX accents are still accepted: texforge translates
+file, so the usual LaTeX accents are still accepted: letria translates
 them to the corresponding UTF-8 character before rendering, in all three
 environments.
 
@@ -96,7 +96,7 @@ without braces; the letter forms `\c{c}` (cedilla), `\v{s}` (caron),
 `\u{a}`, `\H{o}`, `\r{a}` (ring) and `\k{a}` need the braced argument.
 `\-` is dropped, and `\&`, `\%` and `\_` become the literal characters.
 Any other backslash is left untouched — a Graphviz `\n` line break still
-starts a new line. `texforge check` does not flag these escapes: they are
+starts a new line. `letria check` does not flag these escapes: they are
 normal in the surrounding LaTeX.
 
 ## Options
@@ -113,7 +113,7 @@ normal in the surrounding LaTeX.
 | `style` | `default` | Editorial style preset — see below |
 
 A figure given only `width=` keeps the rendered artefact's natural
-proportions: texforge adds `keepaspectratio` for you, so the image is never
+proportions: letria adds `keepaspectratio` for you, so the image is never
 stretched or squashed. Give both `width` and `height` to fix both dimensions,
 and add `keepaspectratio` yourself if you want the image scaled to fit that
 box without distortion; `scale=` overrides both dimensions.
@@ -122,7 +122,7 @@ Every diagram becomes a `figure`. Without `pos` it floats like any other
 image; `pos=H` keeps it exactly where it is written; `caption` adds a
 numbered caption and `label` a `\ref` target.
 
-`texforge check` resolves a `\ref` to a diagram `label=`, with or without a `caption`.
+`letria check` resolves a `\ref` to a diagram `label=`, with or without a `caption`.
 
 If an option value contains a comma, wrap it in braces — the same
 convention LaTeX packages already use for this:

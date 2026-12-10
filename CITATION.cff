@@ -1,14 +1,14 @@
 cff-version: 1.2.0
-title: texforge
+title: "Letria (formerly TeXForge)"
 type: software
-version: 1.0.0
-date-released: 2026-12-07
+version: 1.0.1
+date-released: 2026-12-09
 abstract: >-
-  Texforge is a unified LaTeX workspace — one tool for writing, rendering diagrams (Mermaid, Graphviz), and building PDFs. Set it up once and stay focused on your document.
+  Letria is a unified LaTeX workspace — one tool for writing, rendering diagrams (Mermaid, Graphviz, D2), and building PDFs. Set it up once and stay focused on your document.
 license: MIT
 doi: 10.5281/zenodo.24957964
-repository-code: https://github.com/UniverLab/texforge
-url: https://univerlab.org/texforge
+repository-code: https://github.com/UniverLab/letria
+url: https://univerlab.org/letria
 authors:
   - family-names: Martinez Bolivar
     given-names: Jheison

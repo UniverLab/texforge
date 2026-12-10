@@ -1,4 +1,4 @@
-//! `texforge check` command implementation.
+//! `letria check` command implementation.
 
 use anyhow::Result;
 

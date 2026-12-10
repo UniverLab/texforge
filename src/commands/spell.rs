@@ -1,13 +1,14 @@
-//! `texforge spell` — manage the personal spell-check whitelist (dictionary)
+//! `letria spell` — manage the personal spell-check whitelist (dictionary)
 //! from the CLI, reusing the whitelist mechanism the linter already reads.
 //!
-//! Two scopes: the global personal dictionary (`~/.texforge/spell-words`,
-//! shared by every project and the default, since the words in this list are
-//! overwhelmingly true of the person rather than of one document) and the
-//! project (the first of `PROJECT_WHITELIST_FILES` that already exists, or
-//! `.texforge/spell-words` if none do), selected explicitly with `--local`.
-//! Adding is append-only and never rewrites existing bytes; removing rewrites
-//! the file with only the matching lines dropped.
+//! Two scopes: the global personal dictionary (`~/.letria/spell-words`,
+//! falling back to `~/.texforge/spell-words`, shared by every project and the
+//! default, since the words in this list are overwhelmingly true of the person
+//! rather than of one document) and the project (the first of
+//! `PROJECT_WHITELIST_FILES` that already exists, or `.letria/spell-words`
+//! if none do), selected explicitly with `--local`. Adding is append-only
+//! and never rewrites existing bytes; removing rewrites the file with only
+//! the matching lines dropped.
 
 use std::collections::HashSet;
 use std::fs;
@@ -42,7 +43,7 @@ impl Scope {
     }
 }
 
-/// Subcommands of `texforge spell`.
+/// Subcommands of `letria spell`.
 #[derive(Debug, Clone)]
 pub enum SpellAction {
     /// Add one or more words to the whitelist.
@@ -53,7 +54,7 @@ pub enum SpellAction {
     Remove { words: Vec<String>, scope: Scope },
 }
 
-/// Dispatch a `texforge spell` action.
+/// Dispatch a `letria spell` action.
 pub fn execute(action: SpellAction) -> Result<()> {
     match action {
         SpellAction::Add { words, scope } => add(&words, scope),
@@ -65,9 +66,9 @@ pub fn execute(action: SpellAction) -> Result<()> {
 /// Resolve the file `add`/`remove`/`list` should target for the given scope.
 /// Global always resolves to `global_whitelist_path()`. Local resolves to
 /// the first of `PROJECT_WHITELIST_FILES` that already exists, or
-/// `.texforge/spell-words` if none do (decision 4) — this does not require
+/// `.letria/spell-words` if none do (decision 4) — this does not require
 /// the file to exist yet, only its parent project. `--local` outside a
-/// texforge project is an error, not a silent fallback to global
+/// letria project is an error, not a silent fallback to global
 /// (decision 5): `Project::load()` already fails with a message naming what
 /// was expected when no project is found.
 fn target_file(scope: Scope) -> Result<PathBuf> {
@@ -76,7 +77,7 @@ fn target_file(scope: Scope) -> Result<PathBuf> {
             .context("Could not determine home directory for the global personal dictionary"),
         Scope::Local => {
             let project = Project::load().context(
-                "`--local` requires a texforge project (project.toml not found in this \
+                "`--local` requires a letria project (project.toml not found in this \
                  directory or any parent)",
             )?;
             for name in PROJECT_WHITELIST_FILES {
@@ -85,14 +86,14 @@ fn target_file(scope: Scope) -> Result<PathBuf> {
                     return Ok(p);
                 }
             }
-            Ok(project.root.join(".texforge").join("spell-words"))
+            Ok(project.root.join(".letria").join("spell-words"))
         }
     }
 }
 
 fn add(words: &[String], scope: Scope) -> Result<()> {
     if words.is_empty() {
-        anyhow::bail!("No words given; usage: texforge spell add <WORD>...");
+        anyhow::bail!("No words given; usage: letria spell add <WORD>...");
     }
 
     let path = target_file(scope)?;
@@ -147,7 +148,7 @@ fn add(words: &[String], scope: Scope) -> Result<()> {
 
 fn remove(words: &[String], scope: Scope) -> Result<()> {
     if words.is_empty() {
-        anyhow::bail!("No words given; usage: texforge spell remove <WORD>...");
+        anyhow::bail!("No words given; usage: letria spell remove <WORD>...");
     }
 
     let path = target_file(scope)?;
@@ -210,7 +211,7 @@ fn list(scope: Scope) -> Result<()> {
     }
 
     let project = Project::load().context(
-        "`--local` requires a texforge project (project.toml not found in this directory or \
+        "`--local` requires a letria project (project.toml not found in this directory or \
          any parent)",
     )?;
     let mut any = false;
@@ -298,7 +299,7 @@ entry = "main.tex"
     }
 
     #[test]
-    fn add_creates_texforge_spell_words_when_no_whitelist_file_exists() {
+    fn add_creates_letria_spell_words_when_no_whitelist_file_exists() {
         let project = TempDir::new().unwrap();
         write_project_toml(project.path());
 
@@ -306,15 +307,14 @@ entry = "main.tex"
             add(&["docker".to_string()], Scope::Local).unwrap();
         });
 
-        let target = project.path().join(".texforge").join("spell-words");
+        let target = project.path().join(".letria").join("spell-words");
         assert!(target.exists());
         assert_eq!(fs::read_to_string(&target).unwrap(), "docker\n");
         assert!(!project.path().join("spell-whitelist.txt").exists());
     }
 
     #[test]
-    fn add_appends_to_spell_whitelist_txt_when_it_already_exists_and_does_not_create_texforge_dir()
-    {
+    fn add_appends_to_spell_whitelist_txt_when_it_already_exists_and_does_not_create_letria_dir() {
         let project = TempDir::new().unwrap();
         write_project_toml(project.path());
         fs::write(project.path().join("spell-whitelist.txt"), "acme\n").unwrap();
@@ -327,11 +327,34 @@ entry = "main.tex"
             fs::read_to_string(project.path().join("spell-whitelist.txt")).unwrap(),
             "acme\ndocker\n"
         );
-        assert!(!project
-            .path()
-            .join(".texforge")
-            .join("spell-words")
-            .exists());
+        assert!(!project.path().join(".letria").join("spell-words").exists());
+    }
+
+    #[test]
+    fn add_prefers_letria_spell_words_over_texforge_spell_words() {
+        let project = TempDir::new().unwrap();
+        write_project_toml(project.path());
+        fs::create_dir_all(project.path().join(".texforge")).unwrap();
+        fs::write(
+            project.path().join(".texforge").join("spell-words"),
+            "legacy\n",
+        )
+        .unwrap();
+        fs::create_dir_all(project.path().join(".letria")).unwrap();
+        fs::write(project.path().join(".letria").join("spell-words"), "acme\n").unwrap();
+
+        with_cwd(project.path(), || {
+            add(&["docker".to_string()], Scope::Local).unwrap();
+        });
+
+        assert_eq!(
+            fs::read_to_string(project.path().join(".letria").join("spell-words")).unwrap(),
+            "acme\ndocker\n"
+        );
+        assert_eq!(
+            fs::read_to_string(project.path().join(".texforge").join("spell-words")).unwrap(),
+            "legacy\n"
+        );
     }
 
     #[test]
@@ -438,7 +461,7 @@ entry = "main.tex"
             add(&["docker".to_string()], Scope::Global).unwrap();
         });
 
-        let global = home.path().join(".texforge").join("spell-words");
+        let global = home.path().join(".letria").join("spell-words");
         assert_eq!(fs::read_to_string(&global).unwrap(), "docker\n");
 
         with_home(home.path(), || {
@@ -471,10 +494,10 @@ entry = "main.tex"
     #[test]
     fn word_added_globally_is_accepted_by_the_linter_in_a_bare_project() {
         let home = TempDir::new().unwrap();
-        fs::create_dir_all(home.path().join(".texforge").join("dicts")).unwrap();
+        fs::create_dir_all(home.path().join(".letria").join("dicts")).unwrap();
         fs::write(
             home.path()
-                .join(".texforge")
+                .join(".letria")
                 .join("dicts")
                 .join("english.txt"),
             "hello\nworld\n",
@@ -496,7 +519,7 @@ entry = "main.tex"
 
         assert!(
             findings.is_empty(),
-            "word added via `texforge spell add --global` must be accepted: {:?}",
+            "word added via `letria spell add --global` must be accepted: {:?}",
             findings
         );
     }
@@ -516,7 +539,7 @@ entry = "main.tex"
             });
         });
 
-        let global = home.path().join(".texforge").join("spell-words");
+        let global = home.path().join(".letria").join("spell-words");
         assert_eq!(fs::read_to_string(&global).unwrap(), "docker\n");
         assert_eq!(
             fs::read_to_string(project.path().join("spell-whitelist.txt")).unwrap(),
@@ -534,7 +557,7 @@ entry = "main.tex"
             add(&["docker".to_string()], Scope::Global).unwrap();
         });
 
-        let global = home.path().join(".texforge").join("spell-words");
+        let global = home.path().join(".letria").join("spell-words");
         assert_eq!(fs::read_to_string(&global).unwrap(), "docker\n");
     }
 
@@ -547,9 +570,9 @@ entry = "main.tex"
         fs::write(project.path().join("spell-whitelist.txt"), "docker\n").unwrap();
 
         let home = TempDir::new().unwrap();
-        fs::create_dir_all(home.path().join(".texforge")).unwrap();
+        fs::create_dir_all(home.path().join(".letria")).unwrap();
         fs::write(
-            home.path().join(".texforge").join("spell-words"),
+            home.path().join(".letria").join("spell-words"),
             "globalword\n",
         )
         .unwrap();
@@ -576,12 +599,8 @@ entry = "main.tex"
         fs::write(project.path().join("spell-whitelist.txt"), "docker\n").unwrap();
 
         let home = TempDir::new().unwrap();
-        fs::create_dir_all(home.path().join(".texforge")).unwrap();
-        fs::write(
-            home.path().join(".texforge").join("spell-words"),
-            "docker\n",
-        )
-        .unwrap();
+        fs::create_dir_all(home.path().join(".letria")).unwrap();
+        fs::write(home.path().join(".letria").join("spell-words"), "docker\n").unwrap();
 
         with_home(home.path(), || {
             with_cwd(project.path(), || {
@@ -590,7 +609,7 @@ entry = "main.tex"
         });
 
         assert_eq!(
-            fs::read_to_string(home.path().join(".texforge").join("spell-words")).unwrap(),
+            fs::read_to_string(home.path().join(".letria").join("spell-words")).unwrap(),
             ""
         );
         assert_eq!(
@@ -600,7 +619,7 @@ entry = "main.tex"
         );
     }
 
-    /// TE14 decision 5: `--local` outside a texforge project must fail
+    /// TE14 decision 5: `--local` outside a letria project must fail
     /// loudly rather than silently falling back to the global list.
     #[test]
     fn local_outside_a_project_errors_and_writes_nothing() {
@@ -615,15 +634,11 @@ entry = "main.tex"
 
         assert!(result.is_err(), "add --local with no project must fail");
         assert!(
-            !home.path().join(".texforge").join("spell-words").exists(),
+            !home.path().join(".letria").join("spell-words").exists(),
             "a failed --local add must not fall back to writing the global list"
         );
         assert!(
-            !outside
-                .path()
-                .join(".texforge")
-                .join("spell-words")
-                .exists(),
+            !outside.path().join(".letria").join("spell-words").exists(),
             "a failed --local add must not create a project file out of nowhere either"
         );
     }

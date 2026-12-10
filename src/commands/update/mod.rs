@@ -1,4 +1,4 @@
-//! `texforge update` — the explicit self-update command and the shared
+//! `letria update` — the explicit self-update command and the shared
 //! release check.
 //!
 //! Port of canopy 3.0.1's `autoupdate` core (`run_update` /
@@ -8,14 +8,14 @@
 //! prompt answer, executable path, target triple) is injected through
 //! [`UpdateDeps`], so the unit tests run with zero network access.
 //!
-//! The passive notice `texforge init` shows lives here too, so there is one
+//! The passive notice `letria init` shows lives here too, so there is one
 //! owner of the release check. That path never downloads by itself and stays
 //! quiet when the network is unavailable; the explicit command exits **2**
 //! with a single-line cause on stderr — for `--check` and plain `update`
 //! alike — because exit 1 must keep meaning "an update is available", and
 //! silence there would read as "you are up to date".
 //!
-//! Exit codes of `texforge update [--check]`:
+//! Exit codes of `letria update [--check]`:
 //!
 //! | code | meaning |
 //! |---|---|
@@ -39,13 +39,13 @@ mod signature;
 
 use signature::{verify_sums, PUBLIC_KEY};
 
-/// The GitHub repository whose stable releases contain texforge binaries.
+/// The GitHub repository whose stable releases contain letria binaries.
 pub const GITHUB_OWNER: &str = "UniverLab";
-pub const GITHUB_REPO: &str = "texforge";
+pub const GITHUB_REPO: &str = "letria";
 
 /// The exact remediation printed when the running binary lives below
-/// `~/.cargo/bin`: cargo owns that file, so texforge refuses to replace it.
-pub const CARGO_INSTALL_HINT: &str = "cargo install --force texforge";
+/// `~/.cargo/bin`: cargo owns that file, so letria refuses to replace it.
+pub const CARGO_INSTALL_HINT: &str = "cargo install --force letria";
 
 /// Total request timeout for the release-list lookup. An explicit command
 /// must fail loudly, but it must never hang either.
@@ -56,14 +56,14 @@ const RELEASE_TIMEOUT: Duration = Duration::from_secs(15);
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(120);
 
 /// The binary's name inside release archives for this platform: the Windows
-/// asset is a `.zip` carrying `texforge.exe`, every other target a `.tar.gz`
-/// carrying `texforge`.
+/// asset is a `.zip` carrying `letria.exe`, every other target a `.tar.gz`
+/// carrying `letria`.
 #[cfg(windows)]
-const BIN_NAME: &str = "texforge.exe";
+const BIN_NAME: &str = "letria.exe";
 #[cfg(not(windows))]
-const BIN_NAME: &str = "texforge";
+const BIN_NAME: &str = "letria";
 
-/// Daily-once throttle for the passive `init` notice. `texforge update` never
+/// Daily-once throttle for the passive `init` notice. `letria update` never
 /// reads or writes this file: the explicit command always checks.
 const CHECK_INTERVAL_SECS: u64 = 24 * 60 * 60;
 const LAST_CHECK_FILE: &str = "last_update_check.txt";
@@ -138,7 +138,7 @@ fn http_client(timeout: Duration) -> Result<reqwest::blocking::Client> {
         .connect_timeout(timeout)
         .timeout(timeout)
         // The GitHub API rejects requests without a `User-Agent`.
-        .user_agent("texforge")
+        .user_agent("letria")
         .build()
         .context("failed to build the HTTP client")
 }
@@ -163,15 +163,15 @@ pub struct UpdateDeps<'a> {
 // locked by tests: versions print bare (`SemVer` Display drops the tag's
 // `v`), and the cargo refusal sentence stays byte-stable across the lab.
 
-/// `texforge 0.9.0 is up to date` — versions print bare (`SemVer` Display
+/// `letria 0.9.0 is up to date` — versions print bare (`SemVer` Display
 /// drops the tag's `v`), never `v0.9.0`.
 fn up_to_date_line(current: &SemVer) -> String {
-    format!("texforge {current} is up to date")
+    format!("letria {current} is up to date")
 }
 
-/// The update-available arrow: `texforge 0.0.1 → 0.9.0`.
+/// The update-available arrow: `letria 0.0.1 → 0.9.0`.
 fn arrow_line(current: &SemVer, latest: &SemVer) -> String {
-    format!("texforge {current} → {latest}")
+    format!("letria {current} → {latest}")
 }
 
 /// The cargo refusal sentence, byte-stable across the lab.
@@ -210,8 +210,7 @@ pub fn run_update(check: bool, yes: bool) -> Result<i32> {
         // `--check` keeps working on platforms without release assets.
         Some(latest) if !check => {
             let releases = releases.expect("a newer release implies a successful lookup");
-            let exe =
-                std::env::current_exe().context("failed to locate the texforge executable")?;
+            let exe = std::env::current_exe().context("failed to locate the letria executable")?;
             let cargo_bin = cargo_bin_dir();
             let target = resolve_target()?;
             let deps = UpdateDeps {
@@ -311,7 +310,7 @@ fn run_update_core(check: bool, yes: bool, deps: &UpdateDeps<'_>) -> Result<i32>
     }
 
     let staging = tempfile::tempdir().context("failed to create update staging directory")?;
-    let staged = staging.path().join("texforge-new");
+    let staged = staging.path().join("letria-new");
     if !download_and_extract_with(
         deps.downloader,
         &latest,
@@ -329,7 +328,7 @@ fn run_update_core(check: bool, yes: bool, deps: &UpdateDeps<'_>) -> Result<i32>
     Ok(0)
 }
 
-/// Read-only release lookup for the `texforge init` notice: `None` when
+/// Read-only release lookup for the `letria init` notice: `None` when
 /// offline, when the API fails, or when no newer stable release exists. It
 /// never downloads and never fails the command.
 pub fn fetch_latest_stable_silent() -> Option<SemVer> {
@@ -354,14 +353,14 @@ pub fn install_after_confirm(latest: &SemVer) -> Result<bool> {
     let exe = std::env::current_exe().context("failed to resolve the running binary's path")?;
     let cargo_bin = cargo_bin_dir();
     if is_cargo_installed(&exe, &cargo_bin) {
-        println!("\n  texforge was installed with cargo.");
+        println!("\n  letria was installed with cargo.");
         println!("  Run: {CARGO_INSTALL_HINT}\n");
         return Ok(false);
     }
 
     let (target, ext) = resolve_target()?;
     let staging = tempfile::tempdir().context("failed to create update staging directory")?;
-    let staged = staging.path().join("texforge-new");
+    let staged = staging.path().join("letria-new");
     if !download_and_extract_with(&RealDownloader, latest, target, ext, &staged, PUBLIC_KEY)? {
         bail!("binary '{BIN_NAME}' not found in the downloaded archive");
     }
@@ -507,7 +506,7 @@ pub fn cargo_bin_dir() -> PathBuf {
 }
 
 /// True if `exe` lives below the cargo bin directory, i.e. `cargo install`
-/// produced it and cargo — not texforge — owns that file.
+/// produced it and cargo — not letria — owns that file.
 ///
 /// The executable side must canonicalise (it comes from `current_exe`, so it
 /// exists); a path that fails to canonicalise — missing, broken symlink,
@@ -540,7 +539,7 @@ fn check_is_due(stamp: &Path, now: u64) -> bool {
 }
 
 /// Whether the passive `init` notice should run. Checked at most once a day;
-/// `texforge update` never consults this.
+/// `letria update` never consults this.
 pub fn should_check() -> bool {
     let Ok(dir) = crate::utils::data_dir() else {
         return true;
@@ -552,7 +551,7 @@ pub fn should_check() -> bool {
 }
 
 /// Stamp the notice attempt. Recorded even when the lookup fails so a
-/// disconnected machine does not retry on every `texforge init`.
+/// disconnected machine does not retry on every `letria init`.
 pub fn record_check() {
     let Ok(dir) = crate::utils::data_dir() else {
         return;
@@ -736,7 +735,7 @@ fn extract_binary_from_zip(bytes: &[u8], bin_name: &str, dest: &Path) -> Result<
 pub fn replace_binary(staged: &Path, current_exe: &Path) -> Result<()> {
     let parent = current_exe
         .parent()
-        .context("cannot determine the texforge executable directory")?;
+        .context("cannot determine the letria executable directory")?;
     let temporary = tempfile::NamedTempFile::new_in(parent)
         .context("failed to create an adjacent update file")?;
     std::fs::copy(staged, temporary.path()).context("failed to stage the new binary")?;

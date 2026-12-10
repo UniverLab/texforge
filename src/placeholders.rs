@@ -2,8 +2,8 @@
 //!
 //! Resolves `{{placeholder}}` tokens in template files according to:
 //! 1. CLI arguments
-//! 2. Project config (`./.texforge/config.toml`)
-//! 3. User config (`~/.texforge/config.toml`)
+//! 2. Project config (`./.letria/config.toml`, fallback `./.texforge/config.toml`)
+//! 3. User config (`~/.letria/config.toml`, fallback `~/.texforge/config.toml`)
 //! 4. Template defaults (from `template.toml`)
 //! 5. Interactive prompt (if required and no value found)
 
@@ -21,9 +21,9 @@ use std::process::Command;
 pub enum PlaceholderOrigin {
     /// Command-line arguments (including values merged in from `--values` files).
     Cli,
-    /// Project config (`./.texforge/config.toml`).
-    ProjectConfig,
-    /// User config; carries the real [`crate::config::config_file_path`] value.
+    /// Project config (`./.letria/config.toml` or fallback `./.texforge/config.toml`).
+    ProjectConfig(PathBuf),
+    /// User config; carries the real [`crate::config::read_config_file_path`] value.
     UserConfig(PathBuf),
     /// The template default; `via` holds one entry per `{{user.name}}`,
     /// `{{user.email}}` / `{{institution.name}}` token in the default, in
@@ -48,10 +48,12 @@ pub struct PlaceholderResolver {
     cli_args: HashMap<String, String>,
     /// Values from project config
     project_config: HashMap<String, String>,
-    /// Values from user config (loaded from ~/.texforge/config.toml)
+    /// Relative path to the project config file that was read
+    project_config_path: PathBuf,
+    /// Values from user config (loaded from ~/.letria/config.toml or fallback)
     user_config: Option<config::Config>,
     /// Directory the `git config --get …` identity fallback runs in — the
-    /// target project directory for `texforge new`.
+    /// target project directory for `letria new`.
     target_dir: PathBuf,
 }
 
@@ -65,11 +67,13 @@ impl PlaceholderResolver {
     /// Create a resolver whose git identity fallback runs inside `dir`
     pub fn new_in(cli_args: HashMap<String, String>, dir: &Path) -> Self {
         let user_config = config::load().ok();
-        let project_config = load_project_config().unwrap_or_default();
+        let (project_config, project_config_path) = load_project_config()
+            .unwrap_or_else(|_| (HashMap::new(), PathBuf::from(".letria/config.toml")));
 
         Self {
             cli_args,
             project_config,
+            project_config_path,
             user_config,
             target_dir: dir.to_path_buf(),
         }
@@ -97,13 +101,16 @@ impl PlaceholderResolver {
 
         // 2. Check project config
         if let Some(value) = self.project_config.get(&placeholder.name) {
-            return Ok(Some((value.clone(), PlaceholderOrigin::ProjectConfig)));
+            return Ok(Some((
+                value.clone(),
+                PlaceholderOrigin::ProjectConfig(self.project_config_path.clone()),
+            )));
         }
 
         // 3. Check user config
         if let Some(user_cfg) = &self.user_config {
             if let Some(value) = self.resolve_from_user_config(user_cfg, &placeholder.name) {
-                let path = config::config_file_path().unwrap_or_default();
+                let path = config::read_config_file_path().unwrap_or_default();
                 return Ok(Some((value, PlaceholderOrigin::UserConfig(path))));
             }
         }
@@ -158,7 +165,7 @@ impl PlaceholderResolver {
 
     /// Resolve `{{user.name}}`-style interpolations in defaults.
     ///
-    /// A value missing from the texforge config falls back to
+    /// A value missing from the letria config falls back to
     /// `git config --get …` in the target directory, and finally to the
     /// empty string, so no raw `{{user.*}}` / `{{institution.*}}` token
     /// survives into a generated file.
@@ -204,7 +211,7 @@ impl PlaceholderResolver {
                 .filter(|value| !value.is_empty())
             {
                 Some(value) => {
-                    let path = config::config_file_path().unwrap_or_default();
+                    let path = config::read_config_file_path().unwrap_or_default();
                     (value, InterpolationOrigin::UserConfig(path))
                 }
                 None => (String::new(), InterpolationOrigin::Empty),
@@ -242,7 +249,7 @@ impl PlaceholderResolver {
         key: &str,
     ) -> (String, InterpolationOrigin) {
         if let Some(value) = configured {
-            let path = config::config_file_path().unwrap_or_default();
+            let path = config::read_config_file_path().unwrap_or_default();
             return (value, InterpolationOrigin::UserConfig(path));
         }
         if let Some(value) = git_config_value(&self.target_dir, key) {
@@ -361,12 +368,17 @@ pub(crate) fn clear_unresolved_identities(text: &str) -> String {
     out
 }
 
-/// Load project-level config from ./.texforge/config.toml
-fn load_project_config() -> Result<HashMap<String, String>> {
-    let path = std::path::PathBuf::from(".texforge/config.toml");
-    if !path.exists() {
-        return Ok(HashMap::new());
-    }
+/// Load project-level config from ./.letria/config.toml (fallback ./.texforge/config.toml).
+fn load_project_config() -> Result<(HashMap<String, String>, PathBuf)> {
+    let primary = PathBuf::from(".letria/config.toml");
+    let legacy = PathBuf::from(".texforge/config.toml");
+    let path = if primary.exists() {
+        primary
+    } else if legacy.exists() {
+        legacy
+    } else {
+        return Ok((HashMap::new(), primary));
+    };
 
     let content = std::fs::read_to_string(&path)?;
     let values: toml::Table = toml::from_str(&content)?;
@@ -375,7 +387,7 @@ fn load_project_config() -> Result<HashMap<String, String>> {
     // Flatten the TOML structure into a simple map
     flatten_toml(&values, "", &mut result);
 
-    Ok(result)
+    Ok((result, path))
 }
 
 /// Flatten nested TOML into key.subkey format
@@ -427,6 +439,7 @@ mod tests {
             cli_args,
             project_config: HashMap::new(),
             user_config: None,
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: PathBuf::new(),
         };
 
@@ -441,6 +454,7 @@ mod tests {
             cli_args: HashMap::new(),
             project_config: HashMap::new(),
             user_config: None,
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: PathBuf::new(),
         };
 
@@ -457,6 +471,7 @@ mod tests {
             cli_args: HashMap::new(),
             project_config: HashMap::new(),
             user_config: None,
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: PathBuf::new(),
         };
 
@@ -476,6 +491,7 @@ mod tests {
             cli_args: HashMap::new(),
             project_config: HashMap::new(),
             user_config: None,
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: PathBuf::new(),
         };
 
@@ -495,6 +511,7 @@ mod tests {
             cli_args: HashMap::new(),
             project_config,
             user_config: None,
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: PathBuf::new(),
         };
 
@@ -509,6 +526,7 @@ mod tests {
             cli_args: HashMap::new(),
             project_config: HashMap::new(),
             user_config: None,
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: PathBuf::new(),
         };
 
@@ -525,6 +543,7 @@ mod tests {
             cli_args: HashMap::new(),
             project_config: HashMap::new(),
             user_config: None,
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: PathBuf::new(),
         };
 
@@ -539,6 +558,7 @@ mod tests {
             cli_args: HashMap::new(),
             project_config: HashMap::new(),
             user_config: None,
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: PathBuf::new(),
         };
 
@@ -561,6 +581,7 @@ mod tests {
             cli_args,
             project_config: HashMap::new(),
             user_config: None,
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: PathBuf::new(),
         };
 
@@ -578,6 +599,7 @@ mod tests {
             cli_args: HashMap::new(),
             project_config: HashMap::new(),
             user_config: None,
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: PathBuf::new(),
         };
 
@@ -637,6 +659,7 @@ mod tests {
             cli_args: HashMap::new(),
             project_config: HashMap::new(),
             user_config: Some(user_config),
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: PathBuf::new(),
         };
 
@@ -653,6 +676,7 @@ mod tests {
             cli_args: HashMap::new(),
             project_config: HashMap::new(),
             user_config: Some(user_config),
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: PathBuf::new(),
         };
 
@@ -669,6 +693,7 @@ mod tests {
             cli_args: HashMap::new(),
             project_config: HashMap::new(),
             user_config: Some(user_config),
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: PathBuf::new(),
         };
 
@@ -684,6 +709,7 @@ mod tests {
             cli_args: HashMap::new(),
             project_config: HashMap::new(),
             user_config: None,
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: PathBuf::new(),
         };
 
@@ -693,7 +719,7 @@ mod tests {
         assert_eq!(result, "");
     }
 
-    /// Without a texforge config and without any git identity (global and
+    /// Without a letria config and without any git identity (global and
     /// system config pointed at an empty file, inside the env lock), identity
     /// interpolations resolve to the empty string — and a mixed string keeps
     /// its non-identity text.
@@ -722,6 +748,7 @@ mod tests {
             cli_args: HashMap::new(),
             project_config: HashMap::new(),
             user_config: None,
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: tmp.path().to_path_buf(),
         };
 
@@ -762,6 +789,7 @@ mod tests {
             cli_args: HashMap::new(),
             project_config: HashMap::new(),
             user_config: Some(user_config),
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: PathBuf::new(),
         };
 
@@ -779,6 +807,7 @@ mod tests {
             cli_args: HashMap::new(),
             project_config: HashMap::new(),
             user_config: Some(user_config),
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: PathBuf::new(),
         };
 
@@ -796,6 +825,7 @@ mod tests {
             cli_args: HashMap::new(),
             project_config: HashMap::new(),
             user_config: Some(user_config),
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: PathBuf::new(),
         };
 
@@ -813,6 +843,7 @@ mod tests {
             cli_args: HashMap::new(),
             project_config: HashMap::new(),
             user_config: Some(user_config),
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: PathBuf::new(),
         };
 
@@ -830,6 +861,7 @@ mod tests {
             cli_args: HashMap::new(),
             project_config: HashMap::new(),
             user_config: Some(user_config),
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: PathBuf::new(),
         };
 
@@ -852,6 +884,7 @@ mod tests {
             cli_args: HashMap::new(),
             project_config: HashMap::new(),
             user_config: Some(user_config),
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: PathBuf::new(),
         };
 
@@ -876,6 +909,7 @@ mod tests {
             cli_args: HashMap::new(),
             project_config: HashMap::new(),
             user_config: Some(user_config),
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: PathBuf::new(),
         };
 
@@ -899,6 +933,7 @@ mod tests {
             cli_args: HashMap::new(),
             project_config: HashMap::new(),
             user_config: Some(user_config),
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: PathBuf::new(),
         };
 
@@ -918,6 +953,7 @@ mod tests {
             cli_args,
             project_config,
             user_config: None,
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: PathBuf::new(),
         };
 
@@ -948,14 +984,14 @@ mod tests {
         std::fs::write(&empty_git_config, "").unwrap();
         std::env::set_var("GIT_CONFIG_GLOBAL", &empty_git_config);
         std::env::set_var("GIT_CONFIG_SYSTEM", &empty_git_config);
-        let cfg_dir = tmp.path().join("texforge");
+        let cfg_dir = tmp.path().join("letria");
         std::fs::create_dir_all(&cfg_dir).unwrap();
         std::fs::write(
             cfg_dir.join("config.toml"),
             "[user]\nname = \"Alice\"\nemail = \"alice@example.com\"\n\n[institution]\nname = \"MIT\"\n",
         )
         .unwrap();
-        let expected_path = crate::config::config_file_path().unwrap();
+        let expected_path = crate::config::read_config_file_path().unwrap();
 
         let resolver = PlaceholderResolver::new_in(HashMap::new(), tmp.path());
 
@@ -1091,13 +1127,17 @@ mod tests {
             cli_args: HashMap::new(),
             project_config,
             user_config: None,
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: PathBuf::new(),
         };
 
         let ph = make_placeholder("author", false);
         assert_eq!(
             resolver.resolve_with_origin(&ph).unwrap(),
-            Some(("Proj Author".to_string(), PlaceholderOrigin::ProjectConfig))
+            Some((
+                "Proj Author".to_string(),
+                PlaceholderOrigin::ProjectConfig(PathBuf::from(".letria/config.toml"))
+            ))
         );
         assert_eq!(
             resolver.resolve(&ph).unwrap(),
@@ -1115,6 +1155,7 @@ mod tests {
             cli_args,
             project_config: HashMap::new(),
             user_config: None,
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: PathBuf::new(),
         };
 
@@ -1137,6 +1178,7 @@ mod tests {
             cli_args: HashMap::new(),
             project_config: HashMap::new(),
             user_config: None,
+            project_config_path: PathBuf::from(".letria/config.toml"),
             target_dir: PathBuf::new(),
         };
 
@@ -1171,5 +1213,50 @@ mod tests {
             PlaceholderOrigin::UserConfig(path) => path.clone(),
             other => panic!("expected UserConfig origin, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn project_config_falls_back_to_texforge_and_letria_wins() {
+        let _env = crate::test_sync::ENV_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _cwd = crate::test_sync::CWD_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let tmp = tempfile::tempdir().unwrap();
+        let _restore = crate::test_sync::EnvGuard::capture(&["HOME", "XDG_CONFIG_HOME"]);
+        std::env::set_var("HOME", tmp.path());
+        std::env::set_var("XDG_CONFIG_HOME", tmp.path());
+
+        let orig = std::env::current_dir().unwrap();
+        std::env::set_current_dir(tmp.path()).unwrap();
+
+        std::fs::create_dir_all(".texforge").unwrap();
+        std::fs::write(".texforge/config.toml", "author = \"Legacy Proj\"\n").unwrap();
+        let resolver = PlaceholderResolver::new_in(HashMap::new(), tmp.path());
+        let ph = make_placeholder("author", false);
+        let resolved_legacy = resolver.resolve_with_origin(&ph);
+
+        std::fs::create_dir_all(".letria").unwrap();
+        std::fs::write(".letria/config.toml", "author = \"Letria Proj\"\n").unwrap();
+        let resolver = PlaceholderResolver::new_in(HashMap::new(), tmp.path());
+        let resolved_letria = resolver.resolve_with_origin(&ph);
+
+        std::env::set_current_dir(orig).unwrap();
+
+        assert_eq!(
+            resolved_legacy.unwrap(),
+            Some((
+                "Legacy Proj".to_string(),
+                PlaceholderOrigin::ProjectConfig(PathBuf::from(".texforge/config.toml"))
+            ))
+        );
+        assert_eq!(
+            resolved_letria.unwrap(),
+            Some((
+                "Letria Proj".to_string(),
+                PlaceholderOrigin::ProjectConfig(PathBuf::from(".letria/config.toml"))
+            ))
+        );
     }
 }

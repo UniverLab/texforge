@@ -1706,6 +1706,43 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5b8b38bc67665e362eb770c6b6ae88b48d040d94a0a10c4904c37bc79d263b95"
 
 [[package]]
+name = "letria"
+version = "1.0.1"
+dependencies = [
+ "anyhow",
+ "clap",
+ "d2-little",
+ "dirs",
+ "flate2",
+ "hayro",
+ "inquire",
+ "layout-rs",
+ "lopdf",
+ "mermaid-rs-renderer",
+ "minisign",
+ "minisign-verify",
+ "notify",
+ "pdf-extract",
+ "png 0.17.16",
+ "reqwest",
+ "resvg 0.48.1",
+ "rustls",
+ "serde",
+ "serde_json",
+ "serde_norway",
+ "sha2",
+ "spellbook",
+ "svg2pdf",
+ "syntect",
+ "tar",
+ "tempfile",
+ "terminal_size",
+ "toml",
+ "walkdir",
+ "zip",
+]
+
+[[package]]
 name = "libc"
 version = "0.2.186"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3115,43 +3152,6 @@ checksum = "230a1b821ccbd75b185820a1f1ff7b14d21da1e442e22c0863ea5f08771a8874"
 dependencies = [
  "rustix",
  "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "texforge"
-version = "1.0.0"
-dependencies = [
- "anyhow",
- "clap",
- "d2-little",
- "dirs",
- "flate2",
- "hayro",
- "inquire",
- "layout-rs",
- "lopdf",
- "mermaid-rs-renderer",
- "minisign",
- "minisign-verify",
- "notify",
- "pdf-extract",
- "png 0.17.16",
- "reqwest",
- "resvg 0.48.1",
- "rustls",
- "serde",
- "serde_json",
- "serde_norway",
- "sha2",
- "spellbook",
- "svg2pdf",
- "syntect",
- "tar",
- "tempfile",
- "terminal_size",
- "toml",
- "walkdir",
- "zip",
 ]
 
 [[package]]

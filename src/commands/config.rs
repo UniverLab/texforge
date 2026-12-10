@@ -1,10 +1,10 @@
 //! Configuration commands: simple key access and interactive wizard
 //!
 //! Usage:
-//!   texforge config                      # Interactive wizard
-//!   texforge config list                 # List all settings
-//!   texforge config name                 # Show value
-//!   texforge config name "Jheison"       # Set value
+//!   letria config                      # Interactive wizard
+//!   letria config list                 # List all settings
+//!   letria config name                 # Show value
+//!   letria config name "Jheison"       # Set value
 
 use crate::config;
 use anyhow::Result;
@@ -196,7 +196,7 @@ mod tests {
     /// `HOME` at the tempdir too is what makes them *hermetic* — if
     /// `config_file_path` ever stops honouring `XDG_CONFIG_HOME`, the write
     /// lands under the tempdir instead of the developer's real
-    /// `~/.texforge/config.toml`. Both variables are restored by
+    /// `~/.letria/config.toml`. Both variables are restored by
     /// [`crate::test_sync::EnvGuard`]'s `Drop`, so restoration also happens
     /// when `f` panics. A poisoned lock is recovered with `into_inner`: the
     /// failure itself is reported by the panicking test.
@@ -331,8 +331,8 @@ mod tests {
     }
 
     /// With only `HOME` set (to a tempdir) and `XDG_CONFIG_HOME` removed, the
-    /// fallback branch must write under `<tempdir>/.texforge/` — never the
-    /// real `~/.texforge`. This covers the branch a regression that skips the
+    /// fallback branch must write under `<tempdir>/.letria/` — never the
+    /// real `~/.letria`. This covers the branch a regression that skips the
     /// XDG lookup would take, which is exactly how a test once wrote into the
     /// developer's real config.
     #[test]
@@ -349,7 +349,7 @@ mod tests {
         cfg.user.email = Some("isolation@test.com".to_string());
         config::save(&cfg).unwrap();
 
-        let expected = tmp.path().join(".texforge").join("config.toml");
+        let expected = tmp.path().join(".letria").join("config.toml");
         assert_eq!(config::config_file_path().unwrap(), expected);
         assert!(
             expected.exists(),

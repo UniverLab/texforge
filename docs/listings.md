@@ -1,12 +1,12 @@
 ---
 title: Code listings
-description: Syntax-highlighted code with 'code' blocks rendered by texforge — no listings.sty, no shell-escape.
+description: Syntax-highlighted code with 'code' blocks rendered by letria — no listings.sty, no shell-escape.
 order: 6
 ---
 
 # Code listings
 
-Write a `code` environment and texforge highlights it at build time:
+Write a `code` environment and letria highlights it at build time:
 
 ```latex
 \begin{code}[lang=python, numbers=true]
@@ -42,7 +42,7 @@ pass writes nothing and documents compile exactly as before.
 | `lines` | `10-40`, `10-`, `-40`, or `25` (1-based, inclusive) | the whole file; requires `file=` |
 
 An unknown `lang` never fails the build: the block renders monochrome and
-`texforge build` warns, naming the language and pointing at
+`letria build` warns, naming the language and pointing at
 `docs/listings.md`. An unknown option warns and is ignored.
 
 Project-wide defaults live in `project.toml`:
@@ -86,7 +86,7 @@ is needed at compile time.
 
 A missing or unreadable file, a malformed range, a range past the end, an
 escaping path, or `lines=` without `file=` fails the build, naming the
-block's source file and line, the `file=` path, and the cause. `texforge
+block's source file and line, the `file=` path, and the cause. `letria
 check` reports the same problems without building, and warns when a block
 carries both `file=` and a body.
 
@@ -111,7 +111,7 @@ The value must be one of the monospace families shipped in the Tectonic bundle:
 If `[highlight] font` is not set and the project sources visibly load fontspec
 (by `\usepackage{fontspec}` or a `\setmainfont`/`\setsansfont`/`\setmonofont`/
 `\newfontfamily`/`\setmathfont` command in the project sources; a class that
-loads it is not detected), texforge keeps the document font unless a font is
+loads it is not detected), letria keeps the document font unless a font is
 set explicitly.
 
 The chosen package is loaded once, guarded by `\@ifpackageloaded`, so a document
@@ -314,7 +314,7 @@ it: the first two and the last two lines are glued together.
   move the finished build copy. Engine (Tectonic) warnings and errors in
   a file the pass rewrote — or in the entry, where the preamble is
   injected even when its own blocks live in an `\input` — are remapped
-  back through the build-copy line map, so `texforge build` points them
+  back through the build-copy line map, so `letria build` points them
   at those same pass-input coordinates (same caveat: with a diagram block
   in front they are build-copy lines, not source lines; files reached via
   `\input` may be reported with or without `.tex`, and the map normalises
@@ -323,9 +323,9 @@ it: the first two and the last two lines are glued together.
 - Only a real block counts: a `\begin{code}` behind a `%`, or quoted
   inside `verbatim`/`lstlisting`, is text — the pass ignores it and the
   document stays byte-identical.
-- `code` is a verbatim environment for `texforge check`, `fmt` and `wc`
+- `code` is a verbatim environment for `letria check`, `fmt` and `wc`
   (like `lstlisting` and `minted`): code never triggers prose linter rules,
-  never counts as words, and `texforge fmt` passes its body through
+  never counts as words, and `letria fmt` passes its body through
   untouched.
 - The `code` environment name and the `\tfx` command prefix are reserved:
   defining them yourself fails the build with a file:line error telling you
@@ -354,8 +354,8 @@ which maps onto the same behaviour: `caption=`, `label=`,
 ## Why not minted
 
 `minted` shells out to Pygments, which needs `-shell-escape` and a Python
-installation — both outside what texforge enables. That is why
-`texforge check` warns on `\usepackage{minted}` and suggests the `code`
+installation — both outside what letria enables. That is why
+`letria check` warns on `\usepackage{minted}` and suggests the `code`
 environment instead.
 
 ## Worked example

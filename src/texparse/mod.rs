@@ -146,7 +146,7 @@ const MATH_ENVIRONMENTS: &[&str] = &[
     "displaymath",
 ];
 
-/// Verbatim environments handled by the tokenizer. `code` is texforge's own
+/// Verbatim environments handled by the tokenizer. `code` is letria's own
 /// highlighting environment (see `crate::highlight`): its body is source code
 /// and must no more reach the spell/glyph/package checks than `lstlisting`'s
 /// does — the same reason the formatter keeps it in its verbatim list.

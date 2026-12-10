@@ -1,4 +1,4 @@
-//! Origin report for `texforge new`.
+//! Origin report for `letria new`.
 //!
 //! Kept in its own submodule because `new.rs` is already over 800 lines.
 //! After resolution, and before writing files, `new` prints one line per
@@ -64,8 +64,8 @@ fn origin_line(
 ) -> String {
     let note = match origin {
         PlaceholderOrigin::Cli => "(from command line)".to_string(),
-        PlaceholderOrigin::ProjectConfig => {
-            "(from project config ./.texforge/config.toml)".to_string()
+        PlaceholderOrigin::ProjectConfig(path) => {
+            format!("(from project config ./{})", path.display())
         }
         PlaceholderOrigin::UserConfig(path) => {
             format!("(from user config {})", path.display())
@@ -122,10 +122,10 @@ mod tests {
         let _restore = crate::test_sync::EnvGuard::capture(&["HOME", "XDG_CONFIG_HOME"]);
         std::env::set_var("HOME", tmp.path());
         std::env::set_var("XDG_CONFIG_HOME", tmp.path());
-        let cfg_dir = tmp.path().join("texforge");
+        let cfg_dir = tmp.path().join("letria");
         std::fs::create_dir_all(&cfg_dir).unwrap();
         std::fs::write(cfg_dir.join("config.toml"), "[user]\nname = \"Alice\"\n").unwrap();
-        let cfg_path = crate::config::config_file_path().unwrap();
+        let cfg_path = crate::config::read_config_file_path().unwrap();
 
         let manifest_toml = r#"
 id = "probe"

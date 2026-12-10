@@ -138,7 +138,7 @@ pub fn lint_files(
             severity: Severity::Warning,
             message: format!("Unknown word: '{}'", word),
             suggestion: Some(
-                "Add to your personal dictionary with `texforge spell add <word>` \
+                "Add to your personal dictionary with `letria spell add <word>` \
                  (add --local instead to accept it only in this project) to accept this word"
                     .into(),
             ),
@@ -163,7 +163,7 @@ mod tests {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let home = TempDir::new().unwrap();
-        let dicts_dir = home.path().join(".texforge").join("dicts");
+        let dicts_dir = home.path().join(".letria").join("dicts");
         fs::create_dir_all(&dicts_dir).unwrap();
         fs::write(
             dicts_dir.join("english.txt"),
@@ -207,10 +207,10 @@ Hello world. This is some text. \label{sec:intro} More text.
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let home = TempDir::new().unwrap();
-        fs::create_dir_all(home.path().join(".texforge").join("dicts")).unwrap();
+        fs::create_dir_all(home.path().join(".letria").join("dicts")).unwrap();
         fs::write(
             home.path()
-                .join(".texforge")
+                .join(".letria")
                 .join("dicts")
                 .join("english.txt"),
             "hello\nworld\n",
@@ -253,7 +253,7 @@ Hello world. This is some text. \label{sec:intro} More text.
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let home = TempDir::new().unwrap();
-        let dicts_dir = home.path().join(".texforge").join("dicts");
+        let dicts_dir = home.path().join(".letria").join("dicts");
         fs::create_dir_all(&dicts_dir).unwrap();
         fs::write(dicts_dir.join("spanish.txt"), "mentoría\nahí\n").unwrap();
         fs::write(dicts_dir.join("english.txt"), "hello\nworld\n").unwrap();
@@ -296,7 +296,7 @@ Hello world. This is some text. \label{sec:intro} More text.
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let home = TempDir::new().unwrap();
-        let dicts_dir = home.path().join(".texforge").join("dicts");
+        let dicts_dir = home.path().join(".letria").join("dicts");
         fs::create_dir_all(&dicts_dir).unwrap();
         let (fixture_dic, fixture_aff) = hunspell_fixture_paths();
         fs::copy(&fixture_dic, dicts_dir.join("spanish.dic")).unwrap();
@@ -346,7 +346,7 @@ Hello world. This is some text. \label{sec:intro} More text.
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let home = TempDir::new().unwrap();
-        let dicts_dir = home.path().join(".texforge").join("dicts");
+        let dicts_dir = home.path().join(".letria").join("dicts");
         fs::create_dir_all(&dicts_dir).unwrap();
         fs::write(
             dicts_dir.join("english.txt"),
@@ -387,10 +387,10 @@ Hello world. This is some text. \label{sec:intro} More text.
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let home = TempDir::new().unwrap();
-        fs::create_dir_all(home.path().join(".texforge").join("dicts")).unwrap();
+        fs::create_dir_all(home.path().join(".letria").join("dicts")).unwrap();
         fs::write(
             home.path()
-                .join(".texforge")
+                .join(".letria")
                 .join("dicts")
                 .join("english.txt"),
             "hello\nworld\n",
@@ -414,7 +414,7 @@ Hello world. This is some text. \label{sec:intro} More text.
         assert_eq!(findings.len(), 1);
         let suggestion = findings[0].suggestion.as_deref().unwrap_or("");
         assert!(
-            suggestion.contains("texforge spell add"),
+            suggestion.contains("letria spell add"),
             "suggestion must name the new command: {}",
             suggestion
         );

@@ -1,7 +1,7 @@
 //! Messages for a registry that refused a request.
 
 const HINT: &str =
-    "Try again later, or install a template from a local folder with 'texforge template add <folder>'.";
+    "Try again later, or install a template from a local folder with 'letria template add <folder>'.";
 
 /// Message for a 404/403 from a user-configured (non-official) source: the
 /// repo may be private. Names both ways to authenticate; the token itself is

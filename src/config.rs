@@ -1,6 +1,7 @@
 //! Global user configuration system.
 //!
-//! Stores user preferences in `~/.texforge/config.toml` or `$XDG_CONFIG_HOME/texforge/config.toml`.
+//! Stores user preferences in `~/.letria/config.toml` or `$XDG_CONFIG_HOME/letria/config.toml`,
+//! with read fallback to the legacy `texforge` / `.texforge` locations.
 //! Supports TOML format with user, institution, defaults, and templates sections.
 
 use anyhow::{anyhow, Context, Result};
@@ -48,33 +49,67 @@ pub struct TemplatesConfig {
     pub watch: Option<bool>,
 }
 
-/// Returns the path to the user's texforge config directory.
-/// Prefers `$XDG_CONFIG_HOME/texforge`, falls back to `~/.texforge/config.toml`.
+/// Returns the path to the user's letria config directory.
+/// Prefers `$XDG_CONFIG_HOME/letria`, falls back to `~/.letria`.
 #[allow(dead_code)]
 fn config_dir() -> Result<PathBuf> {
     if let Ok(xdg_config) = std::env::var("XDG_CONFIG_HOME") {
-        let path = PathBuf::from(xdg_config).join("texforge");
-        return Ok(path);
+        if !xdg_config.is_empty() {
+            return Ok(PathBuf::from(xdg_config).join("letria"));
+        }
     }
 
     let home = dirs::home_dir().ok_or_else(|| anyhow!("Could not determine home directory"))?;
-    Ok(home.join(".texforge"))
+    Ok(home.join(".letria"))
 }
 
-/// Returns the path to the config.toml file
+/// Returns the primary (Letria) path to `config.toml` where writes go.
 pub fn config_file_path() -> Result<PathBuf> {
     if let Ok(xdg_config) = std::env::var("XDG_CONFIG_HOME") {
-        let path = PathBuf::from(xdg_config).join("texforge/config.toml");
-        return Ok(path);
+        if !xdg_config.is_empty() {
+            return Ok(PathBuf::from(xdg_config).join("letria/config.toml"));
+        }
     }
 
     let home = dirs::home_dir().ok_or_else(|| anyhow!("Could not determine home directory"))?;
-    Ok(home.join(".texforge/config.toml"))
+    Ok(home.join(".letria/config.toml"))
 }
 
-/// Load config from `~/.texforge/config.toml` or `XDG_CONFIG_HOME/texforge/config.toml`
+/// Returns the config file path to read from: the Letria location when it
+/// exists, otherwise the legacy `texforge`/`.texforge` location when that
+/// exists, otherwise the primary Letria path.
+pub fn read_config_file_path() -> Result<PathBuf> {
+    let primary = config_file_path()?;
+    if primary.exists() {
+        return Ok(primary);
+    }
+    if let Some(home) = dirs::home_dir() {
+        let home_letria = home.join(".letria/config.toml");
+        if home_letria.exists() {
+            return Ok(home_letria);
+        }
+    }
+    if let Ok(xdg_config) = std::env::var("XDG_CONFIG_HOME") {
+        if !xdg_config.is_empty() {
+            let xdg_legacy = PathBuf::from(xdg_config).join("texforge/config.toml");
+            if xdg_legacy.exists() {
+                return Ok(xdg_legacy);
+            }
+        }
+    }
+    if let Some(home) = dirs::home_dir() {
+        let home_legacy = home.join(".texforge/config.toml");
+        if home_legacy.exists() {
+            return Ok(home_legacy);
+        }
+    }
+    Ok(primary)
+}
+
+/// Load config from Letria's config file, falling back to legacy `texforge`
+/// config locations when Letria's file is absent.
 pub fn load() -> Result<Config> {
-    let path = config_file_path()?;
+    let path = read_config_file_path()?;
 
     if !path.exists() {
         // Return empty config if file doesn't exist
@@ -87,7 +122,7 @@ pub fn load() -> Result<Config> {
     toml::from_str(&content).context("Failed to parse config TOML")
 }
 
-/// Save config to `~/.texforge/config.toml` or `XDG_CONFIG_HOME/texforge/config.toml`
+/// Save config to `~/.letria/config.toml` or `$XDG_CONFIG_HOME/letria/config.toml`.
 pub fn save(config: &Config) -> Result<()> {
     let path = config_file_path()?;
     let dir = path
@@ -206,8 +241,74 @@ language = "spanish"
         let result = config_file_path();
         assert!(result.is_ok());
         let path = result.unwrap();
-        assert!(path.to_string_lossy().contains("texforge"));
+        assert!(path.to_string_lossy().contains("letria"));
         assert!(path.to_string_lossy().ends_with("config.toml"));
+    }
+
+    #[test]
+    fn read_config_falls_back_to_legacy_and_letria_wins() {
+        let _lock = crate::test_sync::ENV_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let tmp = tempfile::tempdir().unwrap();
+        let _restore = crate::test_sync::EnvGuard::capture(&["HOME", "XDG_CONFIG_HOME"]);
+        std::env::set_var("HOME", tmp.path());
+        std::env::set_var("XDG_CONFIG_HOME", tmp.path());
+
+        let legacy_dir = tmp.path().join("texforge");
+        fs::create_dir_all(&legacy_dir).unwrap();
+        fs::write(
+            legacy_dir.join("config.toml"),
+            "[user]\nname = \"Legacy User\"\n",
+        )
+        .unwrap();
+
+        let loaded = load().unwrap();
+        assert_eq!(loaded.user.name.as_deref(), Some("Legacy User"));
+        assert_eq!(
+            read_config_file_path().unwrap(),
+            legacy_dir.join("config.toml")
+        );
+
+        let letria_dir = tmp.path().join("letria");
+        fs::create_dir_all(&letria_dir).unwrap();
+        fs::write(
+            letria_dir.join("config.toml"),
+            "[user]\nname = \"Letria User\"\n",
+        )
+        .unwrap();
+
+        let loaded = load().unwrap();
+        assert_eq!(loaded.user.name.as_deref(), Some("Letria User"));
+        assert_eq!(
+            read_config_file_path().unwrap(),
+            letria_dir.join("config.toml")
+        );
+    }
+
+    #[test]
+    fn read_config_falls_back_to_home_dot_texforge_when_xdg_unset() {
+        let _lock = crate::test_sync::ENV_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let tmp = tempfile::tempdir().unwrap();
+        let _restore = crate::test_sync::EnvGuard::capture(&["HOME", "XDG_CONFIG_HOME"]);
+        std::env::set_var("HOME", tmp.path());
+        std::env::remove_var("XDG_CONFIG_HOME");
+
+        let legacy_dir = tmp.path().join(".texforge");
+        fs::create_dir_all(&legacy_dir).unwrap();
+        fs::write(
+            legacy_dir.join("config.toml"),
+            "[user]\nname = \"Dot Legacy\"\n",
+        )
+        .unwrap();
+
+        assert_eq!(load().unwrap().user.name.as_deref(), Some("Dot Legacy"));
+        assert_eq!(
+            config_file_path().unwrap(),
+            tmp.path().join(".letria/config.toml")
+        );
     }
 
     #[test]

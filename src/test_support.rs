@@ -20,7 +20,7 @@ use std::fs::{File, OpenOptions};
 /// named local (`let _tectonic = ...`) for the whole test — never `let _ =`,
 /// which drops it immediately.
 pub(crate) fn tectonic_lock() -> File {
-    let path = std::env::temp_dir().join("texforge-tectonic-tests.lock");
+    let path = std::env::temp_dir().join("letria-tectonic-tests.lock");
     let file = OpenOptions::new()
         .read(true)
         .write(true)

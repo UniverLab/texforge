@@ -855,7 +855,9 @@ mod tests {
             "{}/src/highlight/snapshots/{name}",
             env!("CARGO_MANIFEST_DIR")
         );
-        if std::env::var_os("TEXFORGE_BLESS").is_some() {
+        if std::env::var_os("LETRIA_BLESS").is_some()
+            || std::env::var_os("TEXFORGE_BLESS").is_some()
+        {
             std::fs::create_dir_all(format!(
                 "{}/src/highlight/snapshots",
                 env!("CARGO_MANIFEST_DIR")
@@ -944,7 +946,7 @@ mod tests {
             "exactly one block may be rewritten:\n{out}"
         );
         assert_eq!(
-            out.matches("texforge code listings (injected").count(),
+            out.matches("letria code listings (injected").count(),
             1,
             "the preamble is injected once"
         );
@@ -1391,7 +1393,7 @@ mod tests {
             before, after,
             "an untouched document must stay byte-identical"
         );
-        assert!(!String::from_utf8_lossy(&after).contains("texforge code listings"));
+        assert!(!String::from_utf8_lossy(&after).contains("letria code listings"));
 
         // Second half: the same document with the opt-in DOES rewrite the
         // lstlisting block — proving the gate is the config, not the scanner.
@@ -1407,7 +1409,7 @@ mod tests {
             !out.contains("\\begin{lstlisting}"),
             "block was replaced:\n{out}"
         );
-        assert!(out.contains("texforge code listings"), "preamble injected");
+        assert!(out.contains("letria code listings"), "preamble injected");
     }
 
     /// F5 — a user-owned `code` environment or `\tfx` command fails before
@@ -1611,8 +1613,8 @@ mod tests {
         assert!(!body.contains("\\begin{code}"), "{body}");
         assert!(body.contains("\\noindent"), "{body}");
         let main = std::fs::read_to_string(dir.path().join("main.tex")).unwrap();
-        assert!(main.contains("texforge code listings"), "{main}");
-        assert!(!body.contains("texforge code listings"));
+        assert!(main.contains("letria code listings"), "{main}");
+        assert!(!body.contains("letria code listings"));
     }
 
     /// F6 — `xcolor` loaded from an `\input`ed preamble file drops the
@@ -1635,7 +1637,7 @@ mod tests {
         let warnings = run(dir.path(), "main.tex", Settings::default()).unwrap();
         assert!(warnings.is_empty(), "warnings: {warnings:?}");
         let main = std::fs::read_to_string(dir.path().join("main.tex")).unwrap();
-        assert!(main.contains("texforge code listings"), "{main}");
+        assert!(main.contains("letria code listings"), "{main}");
         assert!(!main.contains("\\usepackage{color}"), "{main}");
         assert!(main.contains("\\@ifpackageloaded{color}"), "{main}");
         assert!(main.contains("\\newcommand{\\tfxcodestyle}"), "{main}");
@@ -1745,7 +1747,7 @@ mod tests {
 
         let map = process(dir.path(), dir.path(), "main.tex", Settings::default()).unwrap();
         let rewritten = std::fs::read_to_string(dir.path().join("main.tex")).unwrap();
-        assert!(rewritten.contains("texforge code listings"), "{rewritten}");
+        assert!(rewritten.contains("letria code listings"), "{rewritten}");
 
         // `Prose.` is source line 4; injection moved it down the build copy.
         let build_line = rewritten
@@ -1770,7 +1772,9 @@ mod tests {
             "{}/src/highlight/snapshots/{name}",
             env!("CARGO_MANIFEST_DIR")
         );
-        if std::env::var_os("TEXFORGE_BLESS").is_some() {
+        if std::env::var_os("LETRIA_BLESS").is_some()
+            || std::env::var_os("TEXFORGE_BLESS").is_some()
+        {
             std::fs::create_dir_all(format!(
                 "{}/src/highlight/snapshots",
                 env!("CARGO_MANIFEST_DIR")

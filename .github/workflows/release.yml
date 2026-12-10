@@ -23,4 +23,5 @@ jobs:
     uses: UniverLab/workflows/.github/workflows/rust-release-manual.yml@main
     secrets: inherit
     with:
-      binary-name: texforge
+      binary-name: letria
+      alias-binary-names: texforge

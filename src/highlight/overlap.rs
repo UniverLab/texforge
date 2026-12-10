@@ -280,7 +280,7 @@ mod tests {
     /// darken light ones. Skips (never fails) without Tectonic.
     ///
     /// Observed visually (`PyMuPDF` at 200 dpi, scratch project from
-    /// `texforge new`): a dark bash listing with numbers, a dark Python
+    /// `letria new`): a dark bash listing with numbers, a dark Python
     /// listing without numbers, a 59-line dark listing across a page break,
     /// and the same three in `dark-mono` — each renders as one continuous
     /// background with no line between code lines; the light control shows

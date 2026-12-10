@@ -1,13 +1,13 @@
 [package]
-name = "texforge"
-version = "1.0.0"
+name = "letria"
+version = "1.0.1"
 edition = "2021"
 # Raised from 1.75: `hayro` (the pure-Rust PDF rasterizer) requires 1.92.
 rust-version = "1.92"
 description = "Self-contained LaTeX to PDF compiler CLI"
 license = "MIT"
-repository = "https://github.com/UniverLab/texforge"
-homepage = "https://univerlab.org/texforge"
+repository = "https://github.com/UniverLab/letria"
+homepage = "https://univerlab.org/letria"
 keywords = ["latex", "pdf", "compiler", "cli"]
 categories = ["command-line-utilities", "development-tools"]
 
@@ -18,8 +18,12 @@ categories = ["command-line-utilities", "development-tools"]
 ignored = ["layout-rs"]
 
 [[bin]]
-name = "texforge"
+name = "letria"
 path = "src/main.rs"
+
+[[bin]]
+name = "texforge"
+path = "src/bin/texforge.rs"
 
 [dependencies]
 # Interactive prompts
@@ -35,11 +39,11 @@ anyhow = "1.0"
 serde = { version = "1.0", features = ["derive"] }
 toml = "1.1"
 
-# YAML values files for `texforge new --values`: a maintained, pure-Rust fork
+# YAML values files for `letria new --values`: a maintained, pure-Rust fork
 # of the unmaintained serde_yaml.
 serde_norway = "0.9"
 
-# JSON output (texforge stats --json)
+# JSON output (letria stats --json)
 serde_json = "1.0"
 
 # File system operations
@@ -65,11 +69,11 @@ flate2 = "1.1"
 tar = "0.4"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 
-# SHA256 verification of release assets for `texforge update`
+# SHA256 verification of release assets for `letria update`
 # (already in the lock transitively — no new heavy dependency)
 sha2 = "0.10"
 
-# Minisign signature verification of `SHA256SUMS.txt` for `texforge update`
+# Minisign signature verification of `SHA256SUMS.txt` for `letria update`
 minisign-verify = "0.3"
 
 # File watching for --watch mode
@@ -108,7 +112,7 @@ syntect = { version = "5.3", default-features = false, features = [
 # Pure-Rust PDF rasterization (no C toolchain, no -sys crates)
 hayro = "0.7.1"
 
-# PNG encoding for `texforge preview` output (already in the lock via resvg)
+# PNG encoding for `letria preview` output (already in the lock via resvg)
 png = "0.17"
 
 # Temporary directories for build
@@ -128,7 +132,7 @@ lopdf = "0.42"
 spellbook = "0.4"
 
 [dev-dependencies]
-# Test-only keypair generation for the signed-checksum fixtures (`texforge update`)
+# Test-only keypair generation for the signed-checksum fixtures (`letria update`)
 minisign = "0.10"
 
 [lints.clippy]

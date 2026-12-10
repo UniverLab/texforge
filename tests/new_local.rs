@@ -1,17 +1,17 @@
-//! `texforge new -t <path>` uses a local template folder in place.
+//! `letria new -t <path>` uses a local template folder in place.
 //!
 //! The child binary runs with a temporary `HOME`/`XDG_CONFIG_HOME` and an
 //! empty git config, so no test can touch the developer's real
-//! `~/.texforge`. Every `Output` below comes from a fresh child process: no
+//! `~/.letria`. Every `Output` below comes from a fresh child process: no
 //! process-global state is mutated and no lock is needed.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-const BIN: &str = env!("CARGO_BIN_EXE_texforge");
+const BIN: &str = env!("CARGO_BIN_EXE_letria");
 
-/// An isolated run: fresh home (empty texforge config and template store),
+/// An isolated run: fresh home (empty letria config and template store),
 /// an empty git config, and a working directory for the child process.
 struct Sandbox {
     _root: tempfile::TempDir,
@@ -97,17 +97,17 @@ fn run_new(sandbox: &Sandbox, cwd: &Path, args: &[&str]) -> Output {
         .env("GIT_CONFIG_SYSTEM", &sandbox.empty_gitconfig)
         .env("CI", "1")
         .output()
-        .expect("spawn the texforge binary")
+        .expect("spawn the letria binary")
 }
 
 fn stderr_of(output: &Output) -> String {
     String::from_utf8_lossy(&output.stderr).into_owned()
 }
 
-/// Entries under the temporary `~/.texforge/templates/`: a local `-t` path
+/// Entries under the temporary `~/.letria/templates/`: a local `-t` path
 /// must never install anything there.
 fn template_store_entries(sandbox: &Sandbox) -> Vec<PathBuf> {
-    let dir = sandbox.home.join(".texforge").join("templates");
+    let dir = sandbox.home.join(".letria").join("templates");
     if !dir.is_dir() {
         return Vec::new();
     }
@@ -129,7 +129,7 @@ fn recorded_template(project: &Path) -> String {
 fn assert_success(output: &Output) {
     assert!(
         output.status.success(),
-        "texforge new failed: {}",
+        "letria new failed: {}",
         stderr_of(output)
     );
 }
@@ -137,7 +137,7 @@ fn assert_success(output: &Output) {
 fn assert_no_store_side_effects(sandbox: &Sandbox) {
     assert!(
         template_store_entries(sandbox).is_empty(),
-        "a local -t path must not install into ~/.texforge/templates/"
+        "a local -t path must not install into ~/.letria/templates/"
     );
 }
 

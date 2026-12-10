@@ -9,7 +9,7 @@ use crate::commands;
 
 /// Self-contained LaTeX to PDF compiler
 #[derive(Parser)]
-#[command(name = "texforge", version, about)]
+#[command(name = "letria", version, about)]
 pub struct Cli {
     #[command(subcommand)]
     command: Commands,
@@ -19,7 +19,7 @@ pub struct Cli {
 enum Commands {
     /// Remove build artifacts
     Clean,
-    /// Initialize a texforge project in the current directory
+    /// Initialize a letria project in the current directory
     Init,
     /// Create a new project from a template
     New {
@@ -153,7 +153,7 @@ enum Commands {
         #[arg(long)]
         list: bool,
     },
-    /// Update texforge to the latest stable release (always asks first)
+    /// Update letria to the latest stable release (always asks first)
     ///
     /// Exit codes: 0 = up to date (or update installed / declined /
     /// cargo-managed refusal), 1 = an update is available (--check mode),
@@ -168,7 +168,7 @@ enum Commands {
         #[arg(long)]
         yes: bool,
     },
-    /// Remove everything texforge manages under ~/.texforge
+    /// Remove everything letria manages under ~/.letria
     Uninstall {
         /// Skip the confirmation prompt
         #[arg(long)]
@@ -237,7 +237,7 @@ enum SpellAction {
         /// Target the project's whitelist instead of the global personal dictionary
         #[arg(long, conflicts_with = "global")]
         local: bool,
-        /// Target the global personal dictionary (~/.texforge/spell-words); this is the default
+        /// Target the global personal dictionary (~/.letria/spell-words); this is the default
         #[arg(long, conflicts_with = "local")]
         global: bool,
     },
@@ -246,7 +246,7 @@ enum SpellAction {
         /// List the project's whitelist instead of the global personal dictionary
         #[arg(long, conflicts_with = "global")]
         local: bool,
-        /// List the global personal dictionary (~/.texforge/spell-words); this is the default
+        /// List the global personal dictionary (~/.letria/spell-words); this is the default
         #[arg(long, conflicts_with = "local")]
         global: bool,
     },
@@ -258,7 +258,7 @@ enum SpellAction {
         /// Target the project's whitelist instead of the global personal dictionary
         #[arg(long, conflicts_with = "global")]
         local: bool,
-        /// Target the global personal dictionary (~/.texforge/spell-words); this is the default
+        /// Target the global personal dictionary (~/.letria/spell-words); this is the default
         #[arg(long, conflicts_with = "local")]
         global: bool,
     },
@@ -435,7 +435,7 @@ impl Cli {
     }
 }
 
-/// The `texforge build` flags as one value, so [`Cli::execute`] stays
+/// The `letria build` flags as one value, so [`Cli::execute`] stays
 /// under the line-count lint while the plain, watch and template-folder
 /// builds each keep their own call shape.
 struct BuildRequest {
@@ -453,7 +453,7 @@ struct BuildRequest {
     max_overfull: Option<f32>,
 }
 
-/// Dispatch the `texforge build` subcommands (kept out of [`Cli::execute`]
+/// Dispatch the `letria build` subcommands (kept out of [`Cli::execute`]
 /// so it stays under the line-count lint).
 fn execute_build(req: BuildRequest) -> Result<()> {
     if !req.values.is_empty() {
@@ -493,7 +493,7 @@ fn execute_build(req: BuildRequest) -> Result<()> {
     }
 }
 
-/// Dispatch the `texforge bib` subcommands.
+/// Dispatch the `letria bib` subcommands.
 fn execute_bib(action: BibAction) -> Result<()> {
     let action = match action {
         BibAction::Check {
@@ -513,7 +513,7 @@ fn execute_bib(action: BibAction) -> Result<()> {
     commands::bib::execute(action)
 }
 
-/// Dispatch the `texforge template` subcommands (kept out of [`Cli::execute`]
+/// Dispatch the `letria template` subcommands (kept out of [`Cli::execute`]
 /// so it stays under the line-count lint).
 fn execute_template(action: TemplateAction) -> Result<()> {
     match action {
@@ -535,7 +535,7 @@ fn execute_template(action: TemplateAction) -> Result<()> {
     }
 }
 
-/// The exit decision for `texforge update`: `--check` always exits — `0`
+/// The exit decision for `letria update`: `--check` always exits — `0`
 /// means up to date, `1` means an update is available, `2` the check itself
 /// failed — while a plain `update` exits only when its code is non-zero
 /// (failures after a successful check), so `0` falls through to `Ok(())`.
@@ -556,7 +556,7 @@ mod tests {
     #[test]
     fn spell_add_rejects_local_and_global_together() {
         let result =
-            Cli::try_parse_from(["texforge", "spell", "add", "docker", "--local", "--global"]);
+            Cli::try_parse_from(["letria", "spell", "add", "docker", "--local", "--global"]);
         assert!(
             result.is_err(),
             "`--local --global` together must be a usage error"
@@ -565,7 +565,7 @@ mod tests {
 
     #[test]
     fn spell_list_rejects_local_and_global_together() {
-        let result = Cli::try_parse_from(["texforge", "spell", "list", "--local", "--global"]);
+        let result = Cli::try_parse_from(["letria", "spell", "list", "--local", "--global"]);
         assert!(
             result.is_err(),
             "`--local --global` together must be a usage error"
@@ -574,9 +574,8 @@ mod tests {
 
     #[test]
     fn spell_remove_rejects_local_and_global_together() {
-        let result = Cli::try_parse_from([
-            "texforge", "spell", "remove", "docker", "--local", "--global",
-        ]);
+        let result =
+            Cli::try_parse_from(["letria", "spell", "remove", "docker", "--local", "--global"]);
         assert!(
             result.is_err(),
             "`--local --global` together must be a usage error"
@@ -585,51 +584,51 @@ mod tests {
 
     #[test]
     fn spell_add_accepts_local_alone() {
-        let result = Cli::try_parse_from(["texforge", "spell", "add", "docker", "--local"]);
+        let result = Cli::try_parse_from(["letria", "spell", "add", "docker", "--local"]);
         assert!(result.is_ok());
     }
 
     #[test]
     fn update_with_no_flags_parses() {
-        let cli = Cli::try_parse_from(["texforge", "update"]).unwrap();
+        let cli = Cli::try_parse_from(["letria", "update"]).unwrap();
         match cli.command {
             Commands::Update { check, yes } => {
                 assert!(!check);
                 assert!(!yes);
             }
-            _ => panic!("`texforge update` must parse into Commands::Update"),
+            _ => panic!("`letria update` must parse into Commands::Update"),
         }
     }
 
     #[test]
     fn update_check_parses() {
-        let cli = Cli::try_parse_from(["texforge", "update", "--check"]).unwrap();
+        let cli = Cli::try_parse_from(["letria", "update", "--check"]).unwrap();
         match cli.command {
             Commands::Update { check, yes } => {
                 assert!(check);
                 assert!(!yes);
             }
-            _ => panic!("`texforge update --check` must parse into Commands::Update"),
+            _ => panic!("`letria update --check` must parse into Commands::Update"),
         }
     }
 
     #[test]
     fn update_yes_parses() {
-        let cli = Cli::try_parse_from(["texforge", "update", "--yes"]).unwrap();
+        let cli = Cli::try_parse_from(["letria", "update", "--yes"]).unwrap();
         match cli.command {
             Commands::Update { check, yes } => {
                 assert!(!check);
                 assert!(yes);
             }
-            _ => panic!("`texforge update --yes` must parse into Commands::Update"),
+            _ => panic!("`letria update --yes` must parse into Commands::Update"),
         }
     }
 
-    /// `texforge new --values` must reach the command with the path intact.
+    /// `letria new --values` must reach the command with the path intact.
     #[test]
     fn new_accepts_a_values_file() {
         let cli = Cli::try_parse_from([
-            "texforge",
+            "letria",
             "new",
             "demo",
             "-t",
@@ -648,15 +647,15 @@ mod tests {
                 assert_eq!(template.as_deref(), Some("contract"));
                 assert_eq!(values, vec![std::path::PathBuf::from("client.toml")]);
             }
-            _ => panic!("`texforge new` must parse into Commands::New"),
+            _ => panic!("`letria new` must parse into Commands::New"),
         }
     }
 
-    /// `texforge new --values` is repeatable: later files win key by key.
+    /// `letria new --values` is repeatable: later files win key by key.
     #[test]
     fn new_accepts_repeated_values_files_in_order() {
         let cli = Cli::try_parse_from([
-            "texforge",
+            "letria",
             "new",
             "demo",
             "--values",
@@ -675,15 +674,15 @@ mod tests {
                     ]
                 );
             }
-            _ => panic!("`texforge new` must parse into Commands::New"),
+            _ => panic!("`letria new` must parse into Commands::New"),
         }
     }
 
-    /// `texforge build --values` is repeatable too.
+    /// `letria build --values` is repeatable too.
     #[test]
     fn build_accepts_repeated_values_files_in_order() {
         let cli = Cli::try_parse_from([
-            "texforge",
+            "letria",
             "build",
             "--values",
             "lab.toml",
@@ -701,15 +700,15 @@ mod tests {
                     ]
                 );
             }
-            _ => panic!("`texforge build` must parse into Commands::Build"),
+            _ => panic!("`letria build` must parse into Commands::Build"),
         }
     }
 
     /// `Cli::execute` must really dispatch: an invalid project name fails
-    /// inside `texforge new` long before anything touches the disk.
+    /// inside `letria new` long before anything touches the disk.
     #[test]
     fn execute_dispatches_to_the_command_and_surfaces_its_error() {
-        let cli = Cli::try_parse_from(["texforge", "new", "bad name"]).unwrap();
+        let cli = Cli::try_parse_from(["letria", "new", "bad name"]).unwrap();
         let error = cli.execute().unwrap_err();
         assert!(
             error.to_string().contains("cannot contain spaces"),
@@ -717,7 +716,7 @@ mod tests {
         );
     }
 
-    /// The `texforge update` exit contract: `--check` always exits with its
+    /// The `letria update` exit contract: `--check` always exits with its
     /// status code; a plain update exits only for a non-zero code.
     #[test]
     fn update_exit_code_follows_the_documented_contract() {
@@ -735,7 +734,7 @@ mod tests {
 
     #[test]
     fn build_dir_without_values_fails() {
-        let cli = Cli::try_parse_from(["texforge", "build", "templates/nda"]).unwrap();
+        let cli = Cli::try_parse_from(["letria", "build", "templates/nda"]).unwrap();
         let err = cli.execute().unwrap_err().to_string();
         assert!(err.contains("--values"), "{err}");
         assert!(err.contains("DIR"), "{err}");
@@ -744,20 +743,20 @@ mod tests {
     #[test]
     fn build_accepts_values_and_dir() {
         let cli =
-            Cli::try_parse_from(["texforge", "build", "--values", "v.toml", "sub/tpl"]).unwrap();
+            Cli::try_parse_from(["letria", "build", "--values", "v.toml", "sub/tpl"]).unwrap();
         match cli.command {
             Commands::Build { dir, values, .. } => {
                 assert_eq!(dir, Some(std::path::PathBuf::from("sub/tpl")));
                 assert_eq!(values, vec![std::path::PathBuf::from("v.toml")]);
             }
-            _ => panic!("`texforge build` must parse into Commands::Build"),
+            _ => panic!("`letria build` must parse into Commands::Build"),
         }
     }
 
     #[test]
     fn bib_check_parses_all_flags() {
         let cli = Cli::try_parse_from([
-            "texforge",
+            "letria",
             "bib",
             "check",
             "--file",
@@ -785,13 +784,13 @@ mod tests {
                 assert!(deny_warnings);
                 assert!(json);
             }
-            _ => panic!("`texforge bib check` must parse into Commands::Bib"),
+            _ => panic!("`letria bib check` must parse into Commands::Bib"),
         }
     }
 
     #[test]
     fn bib_check_defaults_parse() {
-        let cli = Cli::try_parse_from(["texforge", "bib", "check"]).unwrap();
+        let cli = Cli::try_parse_from(["letria", "bib", "check"]).unwrap();
         match cli.command {
             Commands::Bib {
                 action:
@@ -809,7 +808,7 @@ mod tests {
                 assert!(!deny_warnings);
                 assert!(!json);
             }
-            _ => panic!("`texforge bib check` must parse into Commands::Bib"),
+            _ => panic!("`letria bib check` must parse into Commands::Bib"),
         }
     }
 }

@@ -3,7 +3,7 @@
 //! The dump holds only the curated language manifest below — not syntect's
 //! full default set — so the shipped binary stays inside its size budget and
 //! never embeds yaml/plist parsing. Network happens ONLY here, run by hand by
-//! a maintainer; `cargo build` of texforge itself and the runtime never touch
+//! a maintainer; `cargo build` of letria itself and the runtime never touch
 //! the network.
 //!
 //! Selection is *reference-closure*, not "every file in the folder": the
@@ -74,7 +74,7 @@ const LINES_INCLUDE_NEWLINE: bool = true;
 const REF_KEYS: &[&str] = &["push", "set", "include", "embed", "escape"];
 
 /// Pattern rewrites applied to every flattened syntax, so that grammars
-/// written for Sublime's `onig` engine still work on the pure-Rust one texforge
+/// written for Sublime's `onig` engine still work on the pure-Rust one letria
 /// links (`fancy-regex`; a C toolchain is out of the question). Each entry must
 /// be *match-equivalent*, never a semantic downgrade, and every hit is printed
 /// so a regen never changes behaviour silently.
@@ -262,7 +262,7 @@ fn main() {
     // Every pattern in the dump must compile under the SAME engine the shipped
     // binary uses (fancy-regex, no onig), after the documented rewrites. A
     // pattern that only breaks at tokenize time would otherwise panic inside a
-    // user's `texforge build`. Verify before writing.
+    // user's `letria build`. Verify before writing.
     let mut incompatible = Vec::new();
 
     let mut builder = SyntaxSetBuilder::new();
@@ -299,7 +299,7 @@ fn main() {
     if !incompatible.is_empty() {
         eprintln!(
             "error: {} pattern(s) do not compile under fancy-regex, which is the \
-             only regex engine texforge links (no C toolchain, no onig):",
+             only regex engine letria links (no C toolchain, no onig):",
             incompatible.len()
         );
         for offender in &incompatible {

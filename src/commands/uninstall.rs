@@ -1,12 +1,12 @@
-//! `texforge uninstall` command implementation.
+//! `letria uninstall` command implementation.
 //!
-//! Removes everything texforge manages under `~/.texforge`: the downloaded
+//! Removes everything letria manages under `~/.letria`: the downloaded
 //! Tectonic engine, the template cache, the dictionary cache, configuration,
-//! and (optionally) the personal spell dictionary. The texforge binary itself
+//! and (optionally) the personal spell dictionary. The letria binary itself
 //! is never touched — the command reports how it was installed so the user
 //! can remove it themselves.
 //!
-//! The personal spell dictionary (`~/.texforge/spell-words`) is the user's
+//! The personal spell dictionary (`~/.letria/spell-words`) is the user's
 //! own writing, not a cache. It is preserved by default and only removed
 //! when `--include-spell-words` is passed.
 
@@ -32,7 +32,7 @@ struct Plan {
 }
 
 pub fn execute(yes: bool, dry_run: bool, include_spell_words: bool) -> Result<()> {
-    let Some(data_dir) = texforge_data_dir() else {
+    let Some(data_dir) = letria_data_dir() else {
         println!("Could not determine home directory.");
         return Ok(());
     };
@@ -180,7 +180,7 @@ fn collect_other_items(data_dir: &Path, existing: &[PlanItem]) -> Vec<PlanItem> 
 }
 
 fn print_plan(plan: &Plan) {
-    println!("texforge uninstall");
+    println!("letria uninstall");
     println!();
 
     let mut total: u64 = 0;
@@ -213,7 +213,7 @@ fn print_plan(plan: &Plan) {
     if any_exists {
         println!("  Total to remove: {}", format_size(total));
     } else {
-        println!("  Nothing present under ~/.texforge.");
+        println!("  Nothing present under ~/.letria.");
     }
 }
 
@@ -256,8 +256,8 @@ fn try_remove_data_dir(data_dir: &Path) -> Result<()> {
     Ok(())
 }
 
-fn texforge_data_dir() -> Option<PathBuf> {
-    dirs::home_dir().map(|h| h.join(".texforge"))
+fn letria_data_dir() -> Option<PathBuf> {
+    dirs::home_dir().map(|h| h.join(".letria"))
 }
 
 fn dir_size(dir: &Path) -> u64 {
@@ -295,7 +295,7 @@ fn format_size(bytes: u64) -> String {
 
 fn binary_install_note() -> String {
     let Ok(current_exe) = std::env::current_exe() else {
-        return "The texforge binary was not removed. Could not determine its location.".into();
+        return "The letria binary was not removed. Could not determine its location.".into();
     };
 
     let is_cargo = crate::commands::update::is_cargo_installed(
@@ -305,15 +305,15 @@ fn binary_install_note() -> String {
 
     if is_cargo {
         format!(
-            "The texforge binary was NOT removed.\n\
+            "The letria binary was NOT removed.\n\
              It was installed via cargo and is managed by cargo.\n\
-             To remove it, run: cargo uninstall texforge\n\
+             To remove it, run: cargo uninstall letria\n\
              Binary location: {}",
             current_exe.display()
         )
     } else {
         format!(
-            "The texforge binary was NOT removed.\n\
+            "The letria binary was NOT removed.\n\
              To remove it manually, run: rm -f {}\n\
              (or the equivalent for your install method)",
             current_exe.display()
@@ -329,7 +329,7 @@ mod tests {
     #[test]
     fn plan_lists_each_component() {
         let tmp = tempfile::tempdir().unwrap();
-        let dir = tmp.path().join(".texforge");
+        let dir = tmp.path().join(".letria");
         fs::create_dir_all(&dir).unwrap();
         fs::create_dir_all(dir.join("bin")).unwrap();
         fs::create_dir_all(dir.join("templates")).unwrap();
@@ -350,7 +350,7 @@ mod tests {
     #[test]
     fn dry_run_leaves_filesystem_untouched() {
         let tmp = tempfile::tempdir().unwrap();
-        let dir = tmp.path().join(".texforge");
+        let dir = tmp.path().join(".letria");
         fs::create_dir_all(&dir).unwrap();
         fs::create_dir_all(dir.join("templates")).unwrap();
         fs::write(dir.join("spell-words"), "myword\n").unwrap();
@@ -364,7 +364,7 @@ mod tests {
     #[test]
     fn spell_dictionary_survives_default_uninstall() {
         let tmp = tempfile::tempdir().unwrap();
-        let dir = tmp.path().join(".texforge");
+        let dir = tmp.path().join(".letria");
         fs::create_dir_all(&dir).unwrap();
         fs::create_dir_all(dir.join("templates")).unwrap();
         fs::write(dir.join("spell-words"), "myword\n").unwrap();
@@ -378,7 +378,7 @@ mod tests {
     #[test]
     fn spell_dictionary_removed_when_explicitly_requested() {
         let tmp = tempfile::tempdir().unwrap();
-        let dir = tmp.path().join(".texforge");
+        let dir = tmp.path().join(".letria");
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("spell-words"), "myword\n").unwrap();
 
@@ -390,7 +390,7 @@ mod tests {
     #[test]
     fn missing_component_is_skipped_not_erroring() {
         let tmp = tempfile::tempdir().unwrap();
-        let dir = tmp.path().join(".texforge");
+        let dir = tmp.path().join(".letria");
         fs::create_dir_all(&dir).unwrap();
         fs::create_dir_all(dir.join("templates")).unwrap();
 
@@ -402,7 +402,7 @@ mod tests {
     #[test]
     fn missing_spell_words_with_include_flag_is_skipped() {
         let tmp = tempfile::tempdir().unwrap();
-        let dir = tmp.path().join(".texforge");
+        let dir = tmp.path().join(".letria");
         fs::create_dir_all(&dir).unwrap();
         fs::create_dir_all(dir.join("templates")).unwrap();
         assert!(!dir.join("spell-words").exists());
@@ -448,7 +448,7 @@ mod tests {
     #[test]
     fn plan_spell_words_marked_correctly() {
         let tmp = tempfile::tempdir().unwrap();
-        let dir = tmp.path().join(".texforge");
+        let dir = tmp.path().join(".letria");
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("spell-words"), "word\n").unwrap();
 
@@ -464,7 +464,7 @@ mod tests {
     #[test]
     fn plan_with_no_spell_words_flag_still_lists_it() {
         let tmp = tempfile::tempdir().unwrap();
-        let dir = tmp.path().join(".texforge");
+        let dir = tmp.path().join(".letria");
         fs::create_dir_all(&dir).unwrap();
 
         let plan = build_plan_at(&dir, false).unwrap();
@@ -475,7 +475,7 @@ mod tests {
     #[test]
     fn empty_data_dir_reports_nothing_present() {
         let tmp = tempfile::tempdir().unwrap();
-        let dir = tmp.path().join(".texforge");
+        let dir = tmp.path().join(".letria");
         fs::create_dir_all(&dir).unwrap();
 
         let plan = build_plan_at(&dir, false).unwrap();
@@ -486,7 +486,7 @@ mod tests {
     #[test]
     fn data_dir_removed_when_empty_after_uninstall() {
         let tmp = tempfile::tempdir().unwrap();
-        let dir = tmp.path().join(".texforge");
+        let dir = tmp.path().join(".letria");
         fs::create_dir_all(&dir).unwrap();
         fs::create_dir_all(dir.join("templates")).unwrap();
 
@@ -498,7 +498,7 @@ mod tests {
     #[test]
     fn data_dir_kept_when_spell_words_preserved() {
         let tmp = tempfile::tempdir().unwrap();
-        let dir = tmp.path().join(".texforge");
+        let dir = tmp.path().join(".letria");
         fs::create_dir_all(&dir).unwrap();
         fs::create_dir_all(dir.join("templates")).unwrap();
         fs::write(dir.join("spell-words"), "word\n").unwrap();
@@ -516,7 +516,7 @@ mod tests {
         let note = binary_install_note();
         let exe = std::env::current_exe().unwrap();
         assert!(
-            note.contains("The texforge binary was NOT removed."),
+            note.contains("The letria binary was NOT removed."),
             "note: {note}"
         );
         assert!(

@@ -1,4 +1,4 @@
-//! `texforge preview` command implementation.
+//! `letria preview` command implementation.
 //!
 //! Rasterizes the compiled PDF into PNG pages with the pure-Rust rasterizer
 //! and prints per-page ink coverage, so blank, nearly-blank and overfull pages
@@ -37,7 +37,7 @@ fn execute_for_project(
     ));
     if !pdf_path.exists() {
         bail!(
-            "No compiled PDF at {} — run `texforge build` first",
+            "No compiled PDF at {} — run `letria build` first",
             pdf_path.display()
         );
     }
@@ -324,7 +324,7 @@ mod tests {
             },
         };
         let err = run(&project, None, 1.0, None).unwrap_err();
-        assert!(err.to_string().contains("run `texforge build` first"));
+        assert!(err.to_string().contains("run `letria build` first"));
     }
 
     #[test]

@@ -1,4 +1,4 @@
-//! `texforge clean` command implementation.
+//! `letria clean` command implementation.
 
 use anyhow::Result;
 

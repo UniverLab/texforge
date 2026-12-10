@@ -1,4 +1,4 @@
-//! `texforge stats` command implementation.
+//! `letria stats` command implementation.
 
 use anyhow::Result;
 use clap::ValueEnum;
@@ -7,7 +7,7 @@ use crate::domain::project::Project;
 use crate::texparse;
 use crate::wordcount::{self, DocumentStats};
 
-/// Breakdown mode for `texforge stats`.
+/// Breakdown mode for `letria stats`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub enum ByMode {
     /// Report per section.

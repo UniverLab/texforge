@@ -1,4 +1,4 @@
-//! `texforge new` command implementation.
+//! `letria new` command implementation.
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Component, Path, PathBuf};
@@ -172,7 +172,7 @@ bibliography = "bib/references.bib"
     println!("  ◇ Project '{}' created successfully", name);
     println!();
     println!("  cd {}", name);
-    println!("  texforge build");
+    println!("  letria build");
 
     Ok(())
 }
@@ -548,13 +548,13 @@ mod tests {
         );
     }
 
-    /// Runs `texforge new` on `demo` with the embedded general template in a
+    /// Runs `letria new` on `demo` with the embedded general template in a
     /// fully isolated environment and returns the command result plus the
     /// temporary root (so a failing test can check what was left behind).
     ///
-    /// - `HOME` / `XDG_CONFIG_HOME` point at a fresh tempdir: empty texforge
+    /// - `HOME` / `XDG_CONFIG_HOME` point at a fresh tempdir: empty letria
     ///   config and empty template cache, nothing from the developer's real
-    ///   `~/.texforge`.
+    ///   `~/.letria`.
     /// - `GIT_CONFIG_GLOBAL` / `GIT_CONFIG_SYSTEM` point at an empty file, so
     ///   the developer's real git identity cannot leak in.
     /// - With `Some(name)`, the tempdir becomes a git repo whose local
@@ -813,7 +813,7 @@ required = true
 
     /// A LaTeX `author` reaches `main.tex` verbatim *and* leaves a parsable
     /// `project.toml`: interpolating it raw yields an unreadable manifest that
-    /// breaks every later `texforge build`.
+    /// breaks every later `letria build`.
     #[test]
     fn latex_author_keeps_project_toml_parsable() {
         let (result, root) = run_new(
@@ -956,7 +956,7 @@ required = true
         let lines: Vec<&str> = written.lines().collect();
         assert_eq!(
             lines[0],
-            "# Values used by texforge new; run texforge new with --values on this file to regenerate."
+            "# Values used by letria new; run letria new with --values on this file to regenerate."
         );
         assert_eq!(lines[1], "author = \"Ada \\\"A\\\" \\\\ Co\"");
         assert_eq!(lines[2], "title = \"Contract\"");
@@ -1033,7 +1033,7 @@ required = true
         let lines: Vec<&str> = written.lines().collect();
         assert_eq!(
             lines[0],
-            "# Values used by texforge new; run texforge new with --values on this file to regenerate."
+            "# Values used by letria new; run letria new with --values on this file to regenerate."
         );
         assert!(
             lines[1].contains("lab.toml") && lines[1].contains("client.toml"),

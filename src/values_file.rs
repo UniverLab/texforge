@@ -1,4 +1,4 @@
-//! Placeholder values loaded from a file for `texforge new --values`.
+//! Placeholder values loaded from a file for `letria new --values`.
 //!
 //! The file is a flat table of placeholder name to scalar. TOML (`.toml`) and
 //! YAML (`.yaml`, `.yml`) are accepted; the format follows the extension.
@@ -10,7 +10,7 @@ use anyhow::{bail, Context, Result};
 
 /// First line of the `values.toml` written into a generated project.
 const VALUES_FILE_HEADER: &str =
-    "# Values used by texforge new; run texforge new with --values on this file to regenerate.";
+    "# Values used by letria new; run letria new with --values on this file to regenerate.";
 
 /// Load a values file into placeholder name -> string.
 ///
@@ -97,7 +97,7 @@ fn toml_key(key: &str) -> String {
 
 /// `value` as a quoted TOML basic string — always `"…"`, never a literal
 /// string — with backslashes, quotes and control characters escaped. Shared
-/// with `texforge new`, which writes these values into `project.toml`.
+/// with `letria new`, which writes these values into `project.toml`.
 pub(crate) fn toml_string(value: &str) -> String {
     format!("\"{}\"", escape_basic_string(value))
 }
@@ -338,7 +338,7 @@ mod tests {
         let lines: Vec<&str> = text.lines().collect();
         assert_eq!(
             lines[0],
-            "# Values used by texforge new; run texforge new with --values on this file to regenerate."
+            "# Values used by letria new; run letria new with --values on this file to regenerate."
         );
         assert_eq!(lines[1], "a = \"say \\\"hi\\\"\"");
         assert_eq!(lines[2], "m = \"tab\\there\"");

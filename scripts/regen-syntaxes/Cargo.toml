@@ -4,7 +4,7 @@
 name = "regen-syntaxes"
 version = "0.0.0"
 edition = "2021"
-description = "Regenerate texforge's curated syntect syntax dump (maintainer tool, not part of the build)"
+description = "Regenerate letria's curated syntect syntax dump (maintainer tool, not part of the build)"
 
 [dependencies]
 # Pinned exactly: the dump format carries a version marker, so this pin must
@@ -14,7 +14,7 @@ syntect = { version = "=5.3.0", default-features = false, features = ["yaml-load
 
 # Same YAML parser syntect itself uses — inherit.rs needs it to flatten
 # `extends:` (Sublime syntax inheritance) before syntect ever sees the file.
-# Tool-only dependency: it never reaches the shipped texforge binary.
+# Tool-only dependency: it never reaches the shipped letria binary.
 yaml-rust = "0.4"
 
 # The regex engine the shipped binary links (`regex-fancy`); used to verify

@@ -1,7 +1,7 @@
 //! Minisign verification of the release `SHA256SUMS.txt`.
 //!
 //! From 1.0.0 the release workflow signs `SHA256SUMS.txt` with minisign
-//! and uploads `SHA256SUMS.txt.minisig` next to it. `texforge update`
+//! and uploads `SHA256SUMS.txt.minisig` next to it. `letria update`
 //! verifies that signature before it trusts the checksums: a 1.x release
 //! whose sums are missing or unsigned is refused.
 

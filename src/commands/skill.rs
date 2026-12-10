@@ -1,7 +1,7 @@
-//! `texforge skill` command implementation.
+//! `letria skill` command implementation.
 //!
 //! The agent skill travels inside the binary: `SKILL.md` and every file under
-//! `skill/references/` are embedded at build time, so `texforge skill` always
+//! `skill/references/` are embedded at build time, so `letria skill` always
 //! prints the skill that matches the installed version. stdout carries the
 //! skill text and nothing else; errors surface through stderr.
 
@@ -37,7 +37,7 @@ pub fn execute(list: bool, references: bool) -> Result<()> {
 fn rendered_skill() -> String {
     match frontmatter_end(SKILL) {
         Some(end) => format!(
-            "{}\nThis skill was printed by texforge v{}\n{}",
+            "{}\nThis skill was printed by letria v{}\n{}",
             &SKILL[..end],
             env!("CARGO_PKG_VERSION"),
             &SKILL[end..],
@@ -103,16 +103,16 @@ mod tests {
     #[test]
     fn rendered_skill_keeps_the_frontmatter_first_and_adds_the_version() {
         let rendered = rendered_skill();
-        assert!(rendered.starts_with("---\nname: texforge\n"));
+        assert!(rendered.starts_with("---\nname: letria\n"));
         let version = format!(
-            "This skill was printed by texforge v{}",
+            "This skill was printed by letria v{}",
             env!("CARGO_PKG_VERSION")
         );
         let version_at = rendered
             .find(version.as_str())
             .expect("version line is present");
         let closing = rendered[4..].find("\n---\n").expect("closing fence") + 4;
-        let heading = rendered.find("\n# texforge CLI").expect("body heading");
+        let heading = rendered.find("\n# letria CLI").expect("body heading");
         assert!(
             closing < version_at,
             "version line must follow the frontmatter"

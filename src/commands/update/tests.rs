@@ -93,8 +93,8 @@ fn check_deps<'a>(releases: Vec<GitHubRelease>, downloader: &'a FakeDownloader) 
     UpdateDeps {
         current: current(),
         releases: Ok(releases),
-        exe: Path::new("/tmp/texforge-update-test/texforge"),
-        cargo_bin: Path::new("/tmp/texforge-update-test/not-cargo"),
+        exe: Path::new("/tmp/letria-update-test/letria"),
+        cargo_bin: Path::new("/tmp/letria-update-test/not-cargo"),
         target: Ok(("x86_64-unknown-linux-musl", "tar.gz")),
         downloader,
         confirm: &|| true,
@@ -102,10 +102,10 @@ fn check_deps<'a>(releases: Vec<GitHubRelease>, downloader: &'a FakeDownloader) 
     }
 }
 
-/// A non-cargo-managed install: `texforge` holding old bytes, plus a
+/// A non-cargo-managed install: `letria` holding old bytes, plus a
 /// `not-cargo` directory the guard must ignore.
 fn install_target(dir: &Path) -> (PathBuf, PathBuf) {
-    let exe = dir.join("texforge");
+    let exe = dir.join("letria");
     std::fs::write(&exe, b"old").unwrap();
     let cargo_bin = dir.join("not-cargo");
     std::fs::create_dir_all(&cargo_bin).unwrap();
@@ -338,8 +338,8 @@ fn check_and_update_exit_2_when_the_release_lookup_fails() {
     let deps = UpdateDeps {
         current: current(),
         releases: Err("network is down".to_string()),
-        exe: Path::new("/tmp/texforge-update-test/texforge"),
-        cargo_bin: Path::new("/tmp/texforge-update-test/not-cargo"),
+        exe: Path::new("/tmp/letria-update-test/letria"),
+        cargo_bin: Path::new("/tmp/letria-update-test/not-cargo"),
         target: Ok(("x86_64-unknown-linux-musl", "tar.gz")),
         downloader: &downloader,
         confirm: &|| true,
@@ -413,8 +413,8 @@ fn unsupported_target_fails_before_downloading() {
     let deps = UpdateDeps {
         current: current(),
         releases: Ok(vec![release(&fake_newer_tag())]),
-        exe: Path::new("/tmp/texforge-update-test/texforge"),
-        cargo_bin: Path::new("/tmp/texforge-update-test/not-cargo"),
+        exe: Path::new("/tmp/letria-update-test/letria"),
+        cargo_bin: Path::new("/tmp/letria-update-test/not-cargo"),
         target: Err("unsupported target: x86_64-windows".to_string()),
         downloader: &downloader,
         confirm: &|| true,
@@ -431,20 +431,20 @@ fn unsupported_target_fails_before_downloading() {
 fn arrow_line_drops_the_v_prefix() {
     let current = SemVer::parse("v0.0.1").unwrap();
     let latest = SemVer::parse("v0.9.0").unwrap();
-    assert_eq!(arrow_line(&current, &latest), "texforge 0.0.1 → 0.9.0");
+    assert_eq!(arrow_line(&current, &latest), "letria 0.0.1 → 0.9.0");
 }
 
 #[test]
 fn up_to_date_line_prints_bare_version() {
     let current = SemVer::parse("v0.9.0").unwrap();
-    assert_eq!(up_to_date_line(&current), "texforge 0.9.0 is up to date");
+    assert_eq!(up_to_date_line(&current), "letria 0.9.0 is up to date");
 }
 
 #[test]
 fn cargo_refusal_is_the_exact_sentence() {
     assert_eq!(
         cargo_refusal_line(),
-        "installed with cargo — run: cargo install --force texforge"
+        "installed with cargo — run: cargo install --force letria"
     );
 }
 
@@ -480,7 +480,7 @@ fn cargo_installed_binary_is_refused_without_downloading() {
     let dir = tempfile::tempdir().unwrap();
     let cargo_bin = dir.path().join("bin");
     std::fs::create_dir_all(&cargo_bin).unwrap();
-    let exe = cargo_bin.join("texforge");
+    let exe = cargo_bin.join("letria");
     std::fs::write(&exe, b"cargo-managed").unwrap();
 
     let downloader = FakeDownloader::new(Vec::new());
@@ -539,10 +539,11 @@ fn yes_replaces_the_running_binary_and_leaves_no_temp_files() {
         assert_eq!(mode & 0o777, 0o755);
     }
 
-    let expected = vec![
+    let mut expected = vec![
         cargo_bin.file_name().unwrap().to_string_lossy().to_string(),
         exe.file_name().unwrap().to_string_lossy().to_string(),
     ];
+    expected.sort();
     assert_eq!(entry_names(dir.path()), expected);
 }
 
@@ -808,7 +809,7 @@ fn public_key_decodes() {
 #[test]
 fn verify_sums_accepts_a_valid_signature() {
     let keypair = test_keypair();
-    let sums = b"abc123  texforge-v1.2.0-x86_64-unknown-linux-musl.tar.gz\n";
+    let sums = b"abc123  letria-v1.2.0-x86_64-unknown-linux-musl.tar.gz\n";
     let sig = sign_sums(sums, &keypair);
     verify_sums(
         &keypair.pk.to_base64(),
@@ -822,7 +823,7 @@ fn verify_sums_accepts_a_valid_signature() {
 fn verify_sums_rejects_a_signature_made_by_another_key() {
     let signer = test_keypair();
     let other = test_keypair();
-    let sums = b"abc123  texforge-v1.2.0-x86_64-unknown-linux-musl.tar.gz\n";
+    let sums = b"abc123  letria-v1.2.0-x86_64-unknown-linux-musl.tar.gz\n";
     let sig = sign_sums(sums, &signer);
     let error =
         verify_sums(&other.pk.to_base64(), sums, &String::from_utf8_lossy(&sig)).unwrap_err();
@@ -834,7 +835,7 @@ fn verify_sums_rejects_a_signature_made_by_another_key() {
 #[test]
 fn verify_sums_rejects_sums_altered_after_signing() {
     let keypair = test_keypair();
-    let sums = b"abc123  texforge-v1.2.0-x86_64-unknown-linux-musl.tar.gz\n";
+    let sums = b"abc123  letria-v1.2.0-x86_64-unknown-linux-musl.tar.gz\n";
     let sig = sign_sums(sums, &keypair);
     let mut tampered = sums.to_vec();
     tampered[0] = b'0';
@@ -852,7 +853,7 @@ fn verify_sums_rejects_sums_altered_after_signing() {
 #[test]
 fn verify_sums_rejects_a_malformed_signature() {
     let keypair = test_keypair();
-    let sums = b"abc123  texforge-v1.2.0-x86_64-unknown-linux-musl.tar.gz\n";
+    let sums = b"abc123  letria-v1.2.0-x86_64-unknown-linux-musl.tar.gz\n";
     let error = verify_sums(&keypair.pk.to_base64(), sums, "not a signature").unwrap_err();
     assert!(error
         .to_string()
@@ -1002,7 +1003,7 @@ fn zip_without_the_binary_reports_not_found() {
 fn replace_binary_swaps_the_target_and_sets_executable_mode() {
     let dir = tempfile::tempdir().unwrap();
     let staged = dir.path().join("staged");
-    let target = dir.path().join("texforge");
+    let target = dir.path().join("letria");
     std::fs::write(&staged, b"new").unwrap();
     std::fs::write(&target, b"old").unwrap();
 
@@ -1020,13 +1021,13 @@ fn replace_binary_swaps_the_target_and_sets_executable_mode() {
 #[test]
 fn a_failed_replace_leaves_the_binary_and_no_temp_files() {
     let dir = tempfile::tempdir().unwrap();
-    let target = dir.path().join("texforge");
+    let target = dir.path().join("letria");
     std::fs::write(&target, b"old").unwrap();
 
     let missing = dir.path().join("never-staged");
     assert!(replace_binary(&missing, &target).is_err());
     assert_eq!(std::fs::read(&target).unwrap(), b"old");
-    assert_eq!(entry_names(dir.path()), vec!["texforge".to_string()]);
+    assert_eq!(entry_names(dir.path()), vec!["letria".to_string()]);
 }
 
 // ── Asset URLs ──────────────────────────────────────────────
@@ -1040,7 +1041,7 @@ fn download_url_matches_the_published_asset_name() {
     let url = get_release_download_url(GITHUB_OWNER, GITHUB_REPO, &version, target, ext);
 
     assert!(
-        url.ends_with(&format!("/texforge-v0.7.0-{target}.{ext}")),
+        url.ends_with(&format!("/letria-v0.7.0-{target}.{ext}")),
         "asset name drifted from the release workflow: {url}"
     );
     assert!(
@@ -1059,7 +1060,7 @@ fn download_url_keeps_owner_repo_and_version() {
         "x86_64-unknown-linux-musl",
         "tar.gz",
     );
-    assert!(url.starts_with("https://github.com/UniverLab/texforge/"));
+    assert!(url.starts_with("https://github.com/UniverLab/letria/"));
     assert!(url.contains("/releases/download/v2.5.1/"));
 }
 
@@ -1109,7 +1110,7 @@ fn path_inside_cargo_root_is_detected_as_cargo_managed() {
     let tmp = tempfile::tempdir().unwrap();
     let bin_dir = tmp.path().join("cargo-home").join("bin");
     std::fs::create_dir_all(&bin_dir).unwrap();
-    let exe = bin_dir.join("texforge");
+    let exe = bin_dir.join("letria");
     std::fs::write(&exe, b"fake").unwrap();
 
     assert!(is_cargo_installed(&exe, &bin_dir));
@@ -1122,7 +1123,7 @@ fn path_outside_cargo_root_is_not_cargo_managed() {
     std::fs::create_dir_all(&cargo_bin).unwrap();
     let elsewhere = tmp.path().join("elsewhere");
     std::fs::create_dir_all(&elsewhere).unwrap();
-    let exe = elsewhere.join("texforge");
+    let exe = elsewhere.join("letria");
     std::fs::write(&exe, b"fake").unwrap();
 
     assert!(!is_cargo_installed(&exe, &cargo_bin));
@@ -1130,8 +1131,8 @@ fn path_outside_cargo_root_is_not_cargo_managed() {
 
 #[test]
 fn uncanonicalizable_path_is_treated_as_not_cargo_managed() {
-    let missing_exe = Path::new("/nonexistent-path-xyz-texforge-test/texforge");
-    let missing_cargo_bin = Path::new("/nonexistent-cargo-home-xyz-texforge-test/bin");
+    let missing_exe = Path::new("/nonexistent-path-xyz-letria-test/letria");
+    let missing_cargo_bin = Path::new("/nonexistent-cargo-home-xyz-letria-test/bin");
     assert!(!is_cargo_installed(missing_exe, missing_cargo_bin));
 }
 
@@ -1293,6 +1294,32 @@ fn the_notice_is_stamped_by_record_check_and_due_again_without_a_stamp() {
             let _ = std::fs::remove_file(&stamp);
         }
     }
+}
+
+#[test]
+fn updater_requests_letria_version_target_asset() {
+    let dir = tempfile::tempdir().unwrap();
+    let (exe, cargo_bin) = install_target(dir.path());
+    let asset_bytes = tar_bytes(BIN_NAME, b"new");
+    let version = fake_newer_version();
+    let (asset, sums) = sums_for(&version, &asset_bytes);
+    let keypair = test_keypair();
+    let downloader = signed_downloader(asset_bytes, sums.as_bytes(), &keypair);
+    let pk = keypair.pk.to_base64();
+    let mut deps = install_deps(&exe, &cargo_bin, &downloader, &|| true);
+    deps.public_key = &pk;
+
+    assert_eq!(run_update_with(false, true, &deps).unwrap(), 0);
+    let (target, ext) = ("x86_64-unknown-linux-musl", "tar.gz");
+    assert_eq!(asset, format!("letria-v{version}-{target}.{ext}"));
+    let expected_url = format!(
+        "https://github.com/UniverLab/letria/releases/download/v{version}/letria-v{version}-{target}.{ext}"
+    );
+    assert!(
+        downloader.calls.borrow().iter().any(|u| u == &expected_url),
+        "expected updater to request {expected_url}, got: {:?}",
+        downloader.calls.borrow()
+    );
 }
 
 /// `now_secs` is a real Unix timestamp, not a placeholder.

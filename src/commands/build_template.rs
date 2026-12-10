@@ -1,4 +1,4 @@
-//! `texforge build --values` for template folders.
+//! `letria build --values` for template folders.
 //!
 //! A folder carrying a `template.toml` (with or without a `project.toml`)
 //! builds to a filled PDF: placeholders are rendered into a temporary copy
@@ -19,13 +19,13 @@ use crate::utils::sanitize_filename;
 use crate::values_file;
 
 /// Top-level directories never staged into the temporary copy.
-const SKIPPED_DIRS: &[&str] = &[".git", "build", ".texforge"];
+const SKIPPED_DIRS: &[&str] = &[".git", "build", ".letria", ".texforge"];
 
 /// Build the template folder `dir` (default: current directory) to a filled PDF.
 ///
 /// `values_paths` holds every `--values` file in command-line order: they
 /// are read and merged key by key before validation, exactly as in
-/// `texforge new --values`; `out` overrides the PDF destination.
+/// `letria new --values`; `out` overrides the PDF destination.
 pub fn execute(
     dir: Option<&Path>,
     values_paths: &[PathBuf],
@@ -201,7 +201,7 @@ fn lexical_normalize(path: &Path) -> PathBuf {
 
 /// Copy the template folder into a temporary directory outside the source
 /// tree, substituting placeholders in `.tex` files and skipping
-/// `template.toml`, `.git/`, `build/`, `.texforge/`, every values file and
+/// `template.toml`, `.git/`, `build/`, `.letria/`, `.texforge/`, every values file and
 /// every `*.pdf`. All other files are copied byte-for-byte.
 pub(crate) fn stage_rendered_copy(
     root_canon: &Path,
@@ -317,6 +317,8 @@ mod tests {
         std::fs::write(root.join(".git/objects/x"), b"git").unwrap();
         std::fs::create_dir_all(root.join("build")).unwrap();
         std::fs::write(root.join("build/main.pdf"), b"%PDF-build").unwrap();
+        std::fs::create_dir_all(root.join(".letria")).unwrap();
+        std::fs::write(root.join(".letria/config.toml"), b"cached").unwrap();
         std::fs::create_dir_all(root.join(".texforge")).unwrap();
         std::fs::write(root.join(".texforge/config.toml"), b"cached").unwrap();
         dir
@@ -360,6 +362,7 @@ mod tests {
             "stale.pdf",
             ".git",
             "build",
+            ".letria",
             ".texforge",
         ] {
             assert!(

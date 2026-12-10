@@ -1,55 +1,55 @@
-# texforge — hoja de referencia
+# letria — hoja de referencia
 
-Referencia compacta para agentes. El detalle completo vive en `texforge skill`;
+Referencia compacta para agentes. El detalle completo vive en `letria skill`;
 esto es la tabla de bolsillo.
 
 ## Comandos
 
 | Comando | Qué hace |
 |---|---|
-| `texforge new <name>` | crea un proyecto |
-| `texforge new <name> -t <template>` | crea con otro template |
-| `texforge new <name> --values <file>` | rellena placeholders desde TOML/YAML |
-| `texforge init` | wizard: crear o migrar |
-| `texforge build` | compila a PDF |
-| `texforge build --watch` | recompila al guardar |
-| `texforge build --reproducible` | PDF byte a byte reproducible |
-| `texforge clean` | borra artefactos de build |
-| `texforge fmt` | formatea `.tex` y `.bib` |
-| `texforge fmt --check` | verifica sin modificar |
-| `texforge check` | linter + ortografía |
-| `texforge check --deny-warnings` | warnings como errores |
-| `texforge spell add <words>` | agrega al diccionario personal |
-| `texforge spell add --local <words>` | agrega al proyecto |
-| `texforge spell list` | lista el diccionario |
-| `texforge spell remove <words>` | quita palabras |
-| `texforge outline` | árbol de secciones |
-| `texforge outline --json` | árbol en JSON |
-| `texforge stats` | palabras por sección |
-| `texforge stats --by file` | palabras por archivo |
-| `texforge stats --json` | conteo en JSON |
-| `texforge preview` | PDF a PNG |
-| `texforge preview --page <N>` | una sola página |
-| `texforge preview --scale <N>` | escala de rasterizado |
-| `texforge preview --out <DIR>` | directorio de salida |
-| `texforge pdf text` | texto como lo lee un ATS |
-| `texforge pdf info` | páginas, fuentes, metadatos |
-| `texforge pdf pages` | sección que abre cada página |
-| `texforge pdf check` | fuente vs PDF |
-| `texforge doctor` | diagnostica el entorno |
-| `texforge config` | wizard de configuración |
-| `texforge config list` | muestra la configuración |
-| `texforge template list` | instalados + registry |
-| `texforge template add <name>` | instala un template |
-| `texforge template remove <name>` | desinstala |
-| `texforge template validate <name>` | valida compatibilidad |
-| `texforge template refresh` | refresca la caché |
-| `texforge update` | actualiza el binario |
-| `texforge update --check` | solo consulta |
-| `texforge uninstall` | borra lo gestionado |
-| `texforge skill` | imprime el skill embebido |
-| `texforge skill --references` | skill + referencias |
-| `texforge skill --list` | nombres de referencias |
+| `letria new <name>` | crea un proyecto |
+| `letria new <name> -t <template>` | crea con otro template |
+| `letria new <name> --values <file>` | rellena placeholders desde TOML/YAML |
+| `letria init` | wizard: crear o migrar |
+| `letria build` | compila a PDF |
+| `letria build --watch` | recompila al guardar |
+| `letria build --reproducible` | PDF byte a byte reproducible |
+| `letria clean` | borra artefactos de build |
+| `letria fmt` | formatea `.tex` y `.bib` |
+| `letria fmt --check` | verifica sin modificar |
+| `letria check` | linter + ortografía |
+| `letria check --deny-warnings` | warnings como errores |
+| `letria spell add <words>` | agrega al diccionario personal |
+| `letria spell add --local <words>` | agrega al proyecto |
+| `letria spell list` | lista el diccionario |
+| `letria spell remove <words>` | quita palabras |
+| `letria outline` | árbol de secciones |
+| `letria outline --json` | árbol en JSON |
+| `letria stats` | palabras por sección |
+| `letria stats --by file` | palabras por archivo |
+| `letria stats --json` | conteo en JSON |
+| `letria preview` | PDF a PNG |
+| `letria preview --page <N>` | una sola página |
+| `letria preview --scale <N>` | escala de rasterizado |
+| `letria preview --out <DIR>` | directorio de salida |
+| `letria pdf text` | texto como lo lee un ATS |
+| `letria pdf info` | páginas, fuentes, metadatos |
+| `letria pdf pages` | sección que abre cada página |
+| `letria pdf check` | fuente vs PDF |
+| `letria doctor` | diagnostica el entorno |
+| `letria config` | wizard de configuración |
+| `letria config list` | muestra la configuración |
+| `letria template list` | instalados + registry |
+| `letria template add <name>` | instala un template |
+| `letria template remove <name>` | desinstala |
+| `letria template validate <name>` | valida compatibilidad |
+| `letria template refresh` | refresca la caché |
+| `letria update` | actualiza el binario |
+| `letria update --check` | solo consulta |
+| `letria uninstall` | borra lo gestionado |
+| `letria skill` | imprime el skill embebido |
+| `letria skill --references` | skill + referencias |
+| `letria skill --list` | nombres de referencias |
 
 ## Códigos de salida
 

@@ -4,7 +4,7 @@
 //! encode the number LaTeX printed in the PDF: `chapter.1` is the first
 //! numbered chapter, `section.1.1` its first section, `chapter*.1` an
 //! unnumbered chapter, and `appendix.Alph1` the first appendix. Reading the
-//! number back out of the name keeps `texforge pdf pages` in agreement with
+//! number back out of the name keeps `letria pdf pages` in agreement with
 //! the printed page instead of re-counting the bookmark tree.
 
 /// How a destination name numbers its outline entry.
